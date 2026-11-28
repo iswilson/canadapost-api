@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace iswilson\CanadaPost\Tests\Platform\DevProgram;
+namespace iswilson\CanadaPost\Tests\Platform;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
@@ -13,7 +13,7 @@ use GuzzleHttp\Psr7\Response;
 use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Logging\LogType;
-use iswilson\CanadaPost\Platform\DevProgram\Transport;
+use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\Tests\Support\Doubles\SpyLogger;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
@@ -27,7 +27,7 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 
 #[CoversClass(Transport::class)]
-#[Group('DevProgram')]
+#[Group('CanadaPost')]
 final class TransportTest extends TestCase
 {
     use HttpMockHandlerTrait;

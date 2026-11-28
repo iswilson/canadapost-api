@@ -7,7 +7,7 @@ namespace iswilson\CanadaPost\Tests\Platform\DevProgram;
 use GuzzleHttp\Psr7\Response;
 use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Platform\DevProgram\ServiceInfoClient;
-use iswilson\CanadaPost\Platform\DevProgram\Transport;
+use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\ServiceInfo\InfoMessage;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;

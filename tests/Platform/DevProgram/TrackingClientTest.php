@@ -9,7 +9,7 @@ use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Exception\NotFoundException;
 use iswilson\CanadaPost\Platform\DevProgram\TrackingClient;
-use iswilson\CanadaPost\Platform\DevProgram\Transport;
+use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use iswilson\CanadaPost\Tests\Support\XmlFixture;

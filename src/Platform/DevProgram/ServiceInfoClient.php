@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace iswilson\CanadaPost\Platform\DevProgram;
 
 use iswilson\CanadaPost\Exception\CanadaPostException;
+use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\ServiceInfo\InfoMessage;
 use iswilson\CanadaPost\ServiceInfo\ServiceInfoClientInterface;
 

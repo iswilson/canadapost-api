@@ -7,6 +7,7 @@ namespace iswilson\CanadaPost\Platform\DevProgram;
 use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Exception\NotFoundException;
+use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\Tracking\DeliveryOptionCompleted;
 use iswilson\CanadaPost\Tracking\PinSummary;
 use iswilson\CanadaPost\Tracking\TrackingClientInterface;

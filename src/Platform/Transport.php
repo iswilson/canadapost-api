@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace iswilson\CanadaPost\Platform\DevProgram;
+namespace iswilson\CanadaPost\Platform;
 
 use GuzzleHttp\Client as GuzzleClient;
 use GuzzleHttp\ClientInterface;

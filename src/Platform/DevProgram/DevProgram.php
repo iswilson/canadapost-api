@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace iswilson\CanadaPost\Platform\DevProgram;
 
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
+use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\Rating\RatingClientInterface;
 use iswilson\CanadaPost\ServiceInfo\ServiceInfoClientInterface;
 use iswilson\CanadaPost\Tracking\TrackingClientInterface;
