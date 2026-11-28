@@ -33,14 +33,12 @@ final readonly class Transport
     private ClientInterface $client;
 
     /**
-     * @param array{handler?: callable|null} $guzzleOptions
+     * @param array{handler?: callable|null, auth?: array{string, string}} $guzzleOptions
      *   Guzzle client options {@see https://docs.guzzlephp.org/en/stable/request-options.html}.
      */
     public function __construct(
         string $baseUrl,
-        string $username,
         #[\SensitiveParameter]
-        string $password,
         array $guzzleOptions = [],
         ?float $timeout = null,
         private ?LoggerInterface $logger = null,
@@ -54,7 +52,6 @@ final readonly class Transport
             ...$guzzleOptions,
             'handler' => $handlerStack,
             'base_uri' => $baseUrl,
-            'auth' => [$username, $password],
             'timeout' => $timeout ?? self::DEFAULT_TIMEOUT,
         ]);
     }

@@ -76,10 +76,9 @@ final readonly class DevProgram
 
         $this->transport = new Transport(
             $this->sandbox ? self::BASE_URL_DEVELOPMENT : self::BASE_URL_PRODUCTION,
-            $username,
-            $password,
             guzzleOptions: [
                 'handler' => $handler,
+                'auth' => [$username, $password],
             ],
             timeout: $timeout,
             logger: $logger,

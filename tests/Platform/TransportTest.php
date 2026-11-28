@@ -50,8 +50,14 @@ final class TransportTest extends TestCase
 
     public function testRequestAuthorizationHeaderIsPresent(): void
     {
-        $request = $this->captureHttpTransaction('POST', 'test')['request'];
+        $request = $this->captureHttpTransaction('POST', 'test', guzzleOptions: ['auth' => ['username', 'password']])['request'];
         self::assertSame('Basic ' . base64_encode('username:password'), $request->getHeaderLine('Authorization'));
+    }
+
+    public function testNoRequestAuthorizationHeaderUnlessProvided(): void
+    {
+        $request = $this->captureHttpTransaction('POST', 'test')['request'];
+        self::assertFalse($request->hasHeader('Authorization'));
     }
 
     public function testRequestMethodIsUppercase(): void
@@ -267,7 +273,7 @@ final class TransportTest extends TestCase
     public function testNoCredentialsAreLogged(): void
     {
         $spyLogger = new SpyLogger();
-        $this->captureHttpTransaction('POST', 'test', logger: $spyLogger);
+        $this->captureHttpTransaction('POST', 'test', guzzleOptions: ['auth' => ['username', 'password']], logger: $spyLogger);
 
         self::assertCount(2, $spyLogger->records());
 
@@ -284,7 +290,12 @@ final class TransportTest extends TestCase
     public function testOriginalRequestIsUnmodifiedByLogging(): void
     {
         $spyLogger = new SpyLogger();
-        $request = $this->captureHttpTransaction('POST', 'test', logger: $spyLogger)['request'];
+        $request = $this->captureHttpTransaction(
+            'POST',
+            'test',
+            guzzleOptions: ['auth' => ['username', 'password']],
+            logger: $spyLogger,
+        )['request'];
         self::assertSame('Basic ' . base64_encode('username:password'), $request->getHeaderLine('Authorization'));
     }
 
@@ -313,18 +324,16 @@ final class TransportTest extends TestCase
      */
     private function transport(
         string $baseUrl = 'https://localhost',
-        string $username = 'username',
-        string $password = 'password',
         array $guzzleOptions = [],
         ?float $timeout = null,
         ?LoggerInterface $logger = null,
     ): Transport {
-        return new Transport($baseUrl, $username, $password, $guzzleOptions, $timeout, $logger);
+        return new Transport($baseUrl, $guzzleOptions, $timeout, $logger);
     }
 
     /**
      * @param array<string, non-empty-list<string>|string> $headers
-     * @param array{handler?: callable|null} $guzzleOptions
+     * @param array{handler?: callable|null, auth?: array{string, string}} $guzzleOptions
      *
      * @return array{
      *     request: RequestInterface,

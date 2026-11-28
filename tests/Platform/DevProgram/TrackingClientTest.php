@@ -259,7 +259,7 @@ final class TrackingClientTest extends TestCase
     private function tracking(callable $handler): TrackingClient
     {
         return new TrackingClient(
-            new Transport('https://localhost', 'username', 'password', ['handler' => $handler]),
+            new Transport('https://localhost', ['handler' => $handler, 'auth' => ['username', 'password']]),
         );
     }
 

@@ -378,7 +378,7 @@ final class RatingClientTest extends TestCase
     private function rating(callable $handler): RatingClient
     {
         return new RatingClient(
-            new Transport('https://localhost', 'username', 'password', ['handler' => $handler]),
+            new Transport('https://localhost', ['handler' => $handler, 'auth' => ['username', 'password']]),
             '123456789',
         );
     }

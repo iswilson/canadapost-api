@@ -102,7 +102,7 @@ final class ServiceInfoClientTest extends TestCase
     private function serviceInfo(callable $handler): ServiceInfoClient
     {
         return new ServiceInfoClient(
-            new Transport('https://localhost', 'username', 'password', ['handler' => $handler]),
+            new Transport('https://localhost', ['handler' => $handler, 'auth' => ['username', 'password']]),
         );
     }
 
