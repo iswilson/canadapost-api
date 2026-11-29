@@ -91,7 +91,7 @@ final class TrackingClientTest extends TestCase
         self::assertSame('2026-12-23', $pinSummary->expectedDeliveryDate?->format('Y-m-d'));
         self::assertSame('2026-12-25', $pinSummary->actualDeliveryDate?->format('Y-m-d'));
         self::assertSame(DeliveryOptionCompleted::Satisfied, $pinSummary->deliveryOptionCompletedInd);
-        self::assertSame('20260625:070000', $pinSummary->eventDateTime?->format('Ymd:His'));
+        self::assertSame('20261225:070000', $pinSummary->eventDateTime?->format('Ymd:His'));
         self::assertSame('Item successfully delivered', $pinSummary->eventDescription);
         self::assertSame('2026-12-24', $pinSummary->attemptedDate?->format('Y-m-d'));
         self::assertSame('DELIVERED', $pinSummary->eventType);

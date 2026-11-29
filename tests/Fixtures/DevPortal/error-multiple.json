@@ -1,0 +1,18 @@
+{
+    "title": "Validation failed",
+    "detail": "Errors occurred while processing the request.",
+    "errors": [
+        {
+            "errorCode": "TEST3",
+            "message": "Test error number 3."
+        },
+        {
+            "errorCode": "TEST2",
+            "message": "Test error number 2."
+        },
+        {
+            "errorCode": "TEST1",
+            "message": "Test error number 1."
+        }
+    ]
+}

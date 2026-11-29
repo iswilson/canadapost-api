@@ -1,0 +1,7 @@
+{
+    "token_type": "Bearer",
+    "access_token": "secret",
+    "scope": "merchant",
+    "expires_in": 3600,
+    "consented_on": 1798156800
+}

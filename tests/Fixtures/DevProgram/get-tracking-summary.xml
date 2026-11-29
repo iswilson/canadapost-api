@@ -10,7 +10,7 @@
         <expected-delivery-date>2026-12-23</expected-delivery-date>
         <actual-delivery-date>2026-12-25</actual-delivery-date>
         <delivery-option-completed-ind>1</delivery-option-completed-ind>
-        <event-date-time>20260625:070000</event-date-time>
+        <event-date-time>20261225:070000</event-date-time>
         <event-description>Item successfully delivered</event-description>
         <attempted-date>2026-12-24</attempted-date>
         <customer-ref-1>testing123</customer-ref-1>

@@ -1,0 +1,14 @@
+[
+    {
+        "messageType": "SO",
+        "messageText": "Message 1.",
+        "fromDatetime": "2026-01-01T21:00:00.000Z",
+        "toDatetime": "2026-01-02T04:00:00.000Z"
+    },
+    {
+        "messageType": "SO",
+        "messageText": "Message 2.",
+        "fromDatetime": "2026-02-01T21:00:00.000Z",
+        "toDatetime": "2026-02-02T04:00:00.000Z"
+    }
+]

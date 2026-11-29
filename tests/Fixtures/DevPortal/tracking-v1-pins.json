@@ -1,0 +1,21 @@
+[
+    {
+        "pin": 1234567890123456,
+        "originPostalId": "H0H",
+        "destinationPostalId": "K1A",
+        "destinationProvince": "ON",
+        "serviceName": "Xpresspost",
+        "mailedOnDate": "2026-12-22T00:00:00.000Z",
+        "expectedDeliveryDate": "2026-12-23T00:00:00.000Z",
+        "actualDeliveryDate": "2026-12-25T00:00:00.000Z",
+        "deliveryOptionCompletedInd": 1,
+        "eventDateTime": "20261225:070000",
+        "eventDescription": "Item successfully delivered",
+        "attemptedDate": "2026-12-24T00:00:00.000Z",
+        "customerRef1": "testing123",
+        "customerRef2": "testing456",
+        "returnPin": 12345,
+        "eventType": "DELIVERED",
+        "eventLocation": "OTTAWA,ON"
+    }
+]
