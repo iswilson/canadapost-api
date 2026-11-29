@@ -100,7 +100,7 @@ final class ParcelTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{?int, ?int, ?int}>
+     * @return iterable<string, array{int|null, int|null, int|null}>
      */
     public static function getMissingParcelDimensions(): iterable
     {

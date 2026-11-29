@@ -320,7 +320,7 @@ final class RatingClientTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{int, ?int, ?int, ?int, string}>
+     * @return iterable<string, array{int, int|null, int|null, int|null, string}>
      */
     public static function getParcelCharacteristics(): iterable
     {

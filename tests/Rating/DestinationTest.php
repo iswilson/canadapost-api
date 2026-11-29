@@ -77,7 +77,7 @@ final class DestinationTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{?string}>
+     * @return iterable<string, array{string|null}>
      */
     public static function getInvalidCanadianPostalCodes(): iterable
     {
@@ -116,7 +116,7 @@ final class DestinationTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{?string}>
+     * @return iterable<string, array{string|null}>
      */
     public static function getInvalidZipCodes(): iterable
     {
@@ -135,7 +135,7 @@ final class DestinationTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{?string, ?string}>
+     * @return iterable<string, array{string|null, string|null}>
      */
     public static function getValidInternationalPostalCodes(): iterable
     {

@@ -125,7 +125,7 @@ final class DevProgramTest extends TestCase
     }
 
     /**
-     * @return iterable<string, array{?string}>
+     * @return iterable<string, array{string|null}>
      */
     public static function getEmptyOrNullContractIds(): iterable
     {
