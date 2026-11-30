@@ -1,0 +1,5 @@
+{
+    "httpCode": "401",
+    "httpMessage": "TEST1",
+    "moreInformation": "Test error."
+}

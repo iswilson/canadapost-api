@@ -16,7 +16,7 @@ use PHPUnit\Framework\TestCase;
 
 #[CoversClass(JsonResponse::class)]
 #[Group('DevPortal')]
-class JsonResponseTest extends TestCase
+final class JsonResponseTest extends TestCase
 {
     private const string TEST_JSON = <<<'JSON'
         {
@@ -135,7 +135,7 @@ class JsonResponseTest extends TestCase
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('request failed');
         JsonResponse::toItem(new Response(
-            body: FixtureFile::load('DevPortal/error-multiple.json'),
+            body: FixtureFile::load('DevPortal/error-validation.json'),
         ), 'test');
     }
 
@@ -160,7 +160,7 @@ class JsonResponseTest extends TestCase
         try {
             JsonResponse::toItem(new Response(
                 400,
-                body: FixtureFile::load('DevPortal/error-multiple.json'),
+                body: FixtureFile::load('DevPortal/error-validation.json'),
             ), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
@@ -173,19 +173,35 @@ class JsonResponseTest extends TestCase
         }
     }
 
-    public function testAlternateErrorMessage(): void
+    public function testGatewayErrorMessage(): void
     {
         try {
             JsonResponse::toItem(new Response(
-                400,
-                body: FixtureFile::load('DevPortal/error-alternate.json'),
+                401,
+                body: FixtureFile::load('DevPortal/error-gateway.json'),
             ), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
-            self::assertSame(400, $e->httpStatusCode);
+            self::assertSame(401, $e->httpStatusCode);
             self::assertCount(1, $e->errors);
             self::assertTrue($e->hasErrorCode('401'));
-            self::assertSame('TESTALT: Test alternate error.', $e->errors[0]['message']);
+            self::assertSame('TEST1: Test error.', $e->errors[0]['message']);
+        }
+    }
+
+    public function testOauthErrorMessage(): void
+    {
+        try {
+            JsonResponse::toItem(new Response(
+                401,
+                body: FixtureFile::load('DevPortal/error-oauth.json'),
+            ), 'test');
+            self::fail('Expected CanadaPostException exception to be thrown.');
+        } catch (CanadaPostException $e) {
+            self::assertSame(401, $e->httpStatusCode);
+            self::assertCount(1, $e->errors);
+            self::assertTrue($e->hasErrorCode('test'));
+            self::assertSame('Test error', $e->errors[0]['message']);
         }
     }
 

@@ -117,7 +117,17 @@ final class JsonResponse
     {
         $messages = [];
 
-        // Regular error messages.
+        // Validation format:
+        // {
+        //     "title": "Validation failed",
+        //     "detail": "Errors occurred while processing the request.",
+        //     "errors": [
+        //         {
+        //             "errorCode": "TEST1",
+        //             "message": "Test error number 1."
+        //         }
+        //     ]
+        // }
         $errors = $data['errors'] ?? [];
         if (!is_array($errors)) {
             $errors = [];
@@ -132,28 +142,39 @@ final class JsonResponse
             ];
         }
 
-        // Alternate format.
+        // Gateway format:
+        // {
+        //     "httpCode": "401",
+        //     "httpMessage": "TEST",
+        //     "moreInformation": "Test error."
+        // }
         if (
             $messages === []
-            && array_is_list($data)
-            && isset($data[0])
-            && is_array($data[0])
-            && array_key_exists('moreInformation', $data[0])
+            && array_key_exists('moreInformation', $data)
         ) {
-            foreach ($data as $error) {
-                if (!is_array($error)) {
-                    continue;
-                }
+            $messages[] = [
+                'code' => self::extractText($data, 'httpCode') ?? '',
+                'message' => sprintf(
+                    '%s: %s',
+                    self::extractText($data, 'httpMessage') ?? 'No message',
+                    self::extractText($data, 'moreInformation') ?? 'No details.',
+                ),
+            ];
+        }
 
-                $messages[] = [
-                    'code' => self::extractText($error, 'httpCode') ?? '',
-                    'message' => sprintf(
-                        '%s: %s',
-                        self::extractText($error, 'httpMessage') ?? 'No message',
-                        self::extractText($error, 'moreInformation') ?? 'No details.',
-                    ),
-                ];
-            }
+        // OAuth format:
+        // {
+        //     "error": "test",
+        //     "error_description": "Test error."
+        // }
+        if (
+            $messages === []
+            && array_key_exists('error', $data)
+        ) {
+            $messages[] = [
+                'code' => self::extractText($data, 'error') ?? '',
+                'message' => self::extractText($data, 'error_description') ?? '',
+            ];
         }
 
         return $messages;
