@@ -40,8 +40,8 @@ final readonly class DevProgram
         string $password,
         string $customerNumber,
         ?string $contractId,
-        private bool $sandbox,
-        private ?LoggerInterface $logger = null,
+        bool $sandbox,
+        ?LoggerInterface $logger = null,
         ?float $timeout = null,
         /** Internal: Optional Guzzle handler for tests. */
         ?callable $handler = null,
@@ -75,7 +75,7 @@ final readonly class DevProgram
         }
 
         $this->transport = new Transport(
-            $this->sandbox ? self::BASE_URL_DEVELOPMENT : self::BASE_URL_PRODUCTION,
+            $sandbox ? self::BASE_URL_DEVELOPMENT : self::BASE_URL_PRODUCTION,
             guzzleOptions: [
                 'handler' => $handler,
                 'auth' => [$username, $password],
