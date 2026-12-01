@@ -23,6 +23,7 @@ return (new Config())
             'property' => 'single',
             'method' => 'multi',
         ],
+        'phpdoc_order' => ['order' => ['param', 'return', 'throws']],
         'global_namespace_import' => [
             'import_classes' => false,
             'import_constants' => false,

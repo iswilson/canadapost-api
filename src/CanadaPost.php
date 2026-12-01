@@ -38,9 +38,9 @@ final class CanadaPost
      * @param callable|null $handler
      *   Internal: Optional Guzzle handler for tests.
      *
-     * @throws InvalidArgumentException
-     *
      * @return DevProgram
+     *
+     * @throws InvalidArgumentException
      */
     public static function devProgram(
         string $username,
