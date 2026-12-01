@@ -54,12 +54,12 @@ final readonly class ServiceInfoClient implements ServiceInfoClientInterface
                 throw new CanadaPostException('Canada Post API returned an empty info message.');
             }
 
-            $fromDateTime = JsonResponse::extractIsoDateTime($message, 'fromDatetime');
+            $fromDateTime = JsonResponse::extractDateTime($message, 'fromDatetime');
             if ($fromDateTime === null) {
                 throw new CanadaPostException('Canada Post API returned an empty start date and time.');
             }
 
-            $toDateTime = JsonResponse::extractIsoDateTime($message, 'toDatetime');
+            $toDateTime = JsonResponse::extractDateTime($message, 'toDatetime');
             if ($toDateTime === null) {
                 throw new CanadaPostException('Canada Post API returned an empty end date and time.');
             }

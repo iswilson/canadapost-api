@@ -247,36 +247,13 @@ final class JsonResponse
     }
 
     /**
-     * @param array<mixed> $data
+     * Convert date/datetime string to DateTimeImmutable, truncated to seconds.
      *
-     * @return \DateTimeImmutable|null
-     *   Returns null if value is empty or missing.
-     *
-     * @throws CanadaPostException
-     *   On invalid or malformed date.
-     */
-    public static function extractDateTime(array $data, string $key, string $format = '!Y-m-d'): ?\DateTimeImmutable
-    {
-        $text = self::extractText($data, $key);
-        if ($text === null) {
-            return null;
-        }
-
-        $date = \DateTimeImmutable::createFromFormat($format, $text, new \DateTimeZone('UTC'));
-        if ($date === false) {
-            throw new CanadaPostException('Canada Post API returned a malformed date.');
-        }
-
-        // Formatted date (minus ! field reset char) should match text.
-        if ($date->format(ltrim($format, '!')) !== $text) {
-            throw new CanadaPostException('Canada Post API returned an invalid date.');
-        }
-
-        return $date;
-    }
-
-    /**
-     * Convert ISO datetime string to DateTimeImmutable, truncated to seconds.
+     * Accepts known date formats from the API:
+     *   - 2026-12-25
+     *   - 20261225:123456
+     *   - 2026-12-25T12:34:56.000Z
+     *   - 2026-12-25T12:34:56.000-05:00
      *
      * @param array<mixed> $data
      *
@@ -284,30 +261,35 @@ final class JsonResponse
      *   Returns null if value is empty or missing.
      *
      * @throws CanadaPostException
-     *   On invalid or malformed date.
+     *   On invalid date.
      */
-    public static function extractIsoDateTime(array $data, string ...$keys): ?\DateTimeImmutable
+    public static function extractDateTime(array $data, string ...$keys): ?\DateTimeImmutable
     {
         $text = self::extractText($data, ...$keys);
         if ($text === null) {
             return null;
         }
 
-        // Cut anything smaller than a second.
-        $text = preg_replace('/(T\d{2}:\d{2}:\d{2})([\d.]?)+/', '$1', $text)
-            ?? throw new CanadaPostException('Canada Post API returned a malformed date.');
+        // Cut anything smaller than a second + convert Z to timezone offset.
+        $text = preg_replace(['/(T\d{2}:\d{2}:\d{2})([\d.]?)+/', '/Z$/'], ['$1', '+00:00'], $text) ?? $text;
 
-        $date = \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $text);
-        if ($date === false) {
-            throw new CanadaPostException('Canada Post API returned a malformed date.');
+        // Known date formats (with ! field reset char).
+        $apiDateFormats = [
+            '!Y-m-d',
+            '!Ymd:His',
+            '!' . \DateTimeInterface::ATOM,
+        ];
+        // Try to convert.
+        foreach ($apiDateFormats as $dateFormat) {
+            $date = \DateTimeImmutable::createFromFormat($dateFormat, $text, new \DateTimeZone('UTC'));
+
+            // Formatted date should match text.
+            if ($date !== false && $date->format(ltrim($dateFormat, '!')) === $text) {
+                return $date;
+            }
         }
 
-        // Formatted date should match text (convert Z to timezone offset).
-        if ($date->format(\DateTimeInterface::ATOM) !== str_replace('Z', '+00:00', $text)) {
-            throw new CanadaPostException('Canada Post API returned an invalid date.');
-        }
-
-        return $date;
+        throw new CanadaPostException('Canada Post API returned an invalid date.');
     }
 
     /**

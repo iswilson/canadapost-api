@@ -194,7 +194,7 @@ final readonly class RatingClient implements RatingClientInterface
                     JsonResponse::extractNumber($item, 'priceDetails', 'taxes', 'hst', 'amt') ?? 0,
                 ),
                 JsonResponse::extractInt($item, 'serviceStandard', 'expectedTransitTime'),
-                JsonResponse::extractIsoDateTime($item, 'serviceStandard', 'expectedDeliveryDate'),
+                JsonResponse::extractDateTime($item, 'serviceStandard', 'expectedDeliveryDate'),
             );
         }
 

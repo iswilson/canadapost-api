@@ -393,103 +393,94 @@ final class JsonResponseTest extends TestCase
     // endregion
 
     // region Tests for ::extractDateTime()
-    public function testExtractDateTimeWithValidDate(): void
-    {
-        $dateTime = JsonResponse::extractDateTime(JsonFixture::load(self::TEST_JSON), 'mailedOnDate');
-        self::assertEquals(new \DateTimeImmutable('2026-12-22', new \DateTimeZone('UTC')), $dateTime);
-    }
-
-    public function testExtractDateTimeWithEmptyField(): void
-    {
-        $json = JsonFixture::withEmptyField(self::TEST_JSON, 'mailedOnDate');
-        $dateTime = JsonResponse::extractDateTime(JsonFixture::load($json), 'mailedOnDate');
-        self::assertNull($dateTime);
-    }
-
-    public function testExtractDateTimeWithMissingField(): void
-    {
-        $json = JsonFixture::withoutField(self::TEST_JSON, 'mailedOnDate');
-        $dateTime = JsonResponse::extractDateTime(JsonFixture::load($json), 'mailedOnDate');
-        self::assertNull($dateTime);
-    }
-
-    public function testExtractDateTimeWithMalformedDate(): void
-    {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'not a date', 'mailedOnDate');
-        $this->expectException(CanadaPostException::class);
-        $this->expectExceptionMessage('malformed date');
-        JsonResponse::extractDateTime(JsonFixture::load($json), 'mailedOnDate');
-    }
-
-    public function testExtractDateTimeWithInvalidDate(): void
-    {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, '2026-02-30', 'mailedOnDate');
-        $this->expectException(CanadaPostException::class);
-        $this->expectExceptionMessage('invalid date');
-        JsonResponse::extractDateTime(JsonFixture::load($json), 'mailedOnDate');
-    }
-
-    public function testExtractDateTimeWithInvalidDateTime(): void
-    {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, '2026-02-01:999999', 'mailedOnDate');
-        $this->expectException(CanadaPostException::class);
-        $this->expectExceptionMessage('invalid date');
-        JsonResponse::extractDateTime(JsonFixture::load($json), 'mailedOnDate', '!Y-m-d:His');
-    }
-    // endregion
-
-    // region Tests for ::extractIsoDateTime()
-    #[DataProvider('getValidIsoDateTimes')]
-    public function testIsoDateTimeWithValidIsoDateTime(string $dateTime, \DateTimeImmutable $expectedDateTime): void
+    #[DataProvider('getValidDateTimes')]
+    public function testExtractDateTimeWithValidDateTime(string $dateTime, \DateTimeImmutable $expectedDateTime): void
     {
         $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $dateTime, 'eventDateTime');
-        $result = JsonResponse::extractIsoDateTime(JsonFixture::load($json), 'eventDateTime');
+        $result = JsonResponse::extractDateTime(JsonFixture::load($json), 'eventDateTime');
         self::assertInstanceOf(\DateTimeImmutable::class, $result);
-        self::assertSame($expectedDateTime->format(\DateTimeInterface::ATOM), $result->format(\DateTimeInterface::ATOM));
+        self::assertSame(
+            $expectedDateTime->format(\DateTimeInterface::ATOM),
+            $result->format(\DateTimeInterface::ATOM),
+        );
     }
 
     /**
      * @return iterable<string, array{string, \DateTimeImmutable}>
      */
-    public static function getValidIsoDateTimes(): iterable
+    public static function getValidDateTimes(): iterable
     {
-        yield 'Negative time offset' => ['2026-11-20T20:00:00-05:00', new \DateTimeImmutable('2026-11-20T20:00:00-05:00')];
-        yield 'Positive time offset' => ['2026-11-20T20:00:00+05:00', new \DateTimeImmutable('2026-11-20T20:00:00+05:00')];
-        yield 'UTC zero offset' => ['2026-11-20T20:00:00+00:00', new \DateTimeImmutable('2026-11-20T20:00:00+00:00')];
-        yield 'UTC Zulu offset' => ['2026-11-20T20:00:00Z', new \DateTimeImmutable('2026-11-20T20:00:00+00:00')];
-        yield 'UTC Zulu offset midnight' => ['2026-11-20T00:00:00Z', new \DateTimeImmutable('2026-11-20T00:00:00+00:00')];
-        yield 'UTC with milliseconds' => ['2026-11-20T20:00:00.500+00:00', new \DateTimeImmutable('2026-11-20T20:00:00+00:00')];
-        yield 'UTC Zulu with milliseconds' => ['2026-11-20T20:00:00.500Z', new \DateTimeImmutable('2026-11-20T20:00:00+00:00')];
+        yield 'Short date' => [
+            '2026-12-25',
+            new \DateTimeImmutable('2026-12-25T00:00:00-00:00'),
+        ];
+        yield 'Compact datetime' => [
+            '20261225:123456',
+            new \DateTimeImmutable('2026-12-25T12:34:56-00:00'),
+        ];
+        yield 'Negative time offset' => [
+            '2026-11-20T20:00:00-05:00',
+            new \DateTimeImmutable('2026-11-20T20:00:00-05:00'),
+        ];
+        yield 'Positive time offset' => [
+            '2026-11-20T20:00:00+05:00',
+            new \DateTimeImmutable('2026-11-20T20:00:00+05:00'),
+        ];
+        yield 'UTC zero offset' => [
+            '2026-11-20T20:00:00+00:00',
+            new \DateTimeImmutable('2026-11-20T20:00:00+00:00'),
+        ];
+        yield 'UTC Zulu offset' => [
+            '2026-11-20T20:00:00Z',
+            new \DateTimeImmutable('2026-11-20T20:00:00+00:00'),
+        ];
+        yield 'UTC Zulu offset midnight' => [
+            '2026-11-20T00:00:00Z',
+            new \DateTimeImmutable('2026-11-20T00:00:00+00:00'),
+        ];
+        yield 'UTC with milliseconds' => [
+            '2026-11-20T20:00:00.500+00:00',
+            new \DateTimeImmutable('2026-11-20T20:00:00+00:00'),
+        ];
+        yield 'UTC Zulu with milliseconds' => [
+            '2026-11-20T20:00:00.500Z',
+            new \DateTimeImmutable('2026-11-20T20:00:00+00:00'),
+        ];
     }
 
-    public function testExtractIsoDateTimeWithEmptyField(): void
+    public function testExtractDateTimeWithEmptyField(): void
     {
         $json = JsonFixture::withEmptyField(self::TEST_JSON, 'eventDateTime');
-        $dateTime = JsonResponse::extractIsoDateTime(JsonFixture::load($json), 'eventDateTime');
+        $dateTime = JsonResponse::extractDateTime(JsonFixture::load($json), 'eventDateTime');
         self::assertNull($dateTime);
     }
 
-    public function testExtractIsoDateTimeWithMissingField(): void
+    public function testExtractDateTimeWithMissingField(): void
     {
         $json = JsonFixture::withoutField(self::TEST_JSON, 'eventDateTime');
-        $dateTime = JsonResponse::extractIsoDateTime(JsonFixture::load($json), 'eventDateTime');
+        $dateTime = JsonResponse::extractDateTime(JsonFixture::load($json), 'eventDateTime');
         self::assertNull($dateTime);
     }
 
-    public function testExtractIsoDateTimeWithMalformedDate(): void
+    #[DataProvider('getInvalidDateTimes')]
+    public function testExtractDateTimeWithInvalidDateTime(string $dateTime): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'not a date', 'eventDateTime');
-        $this->expectException(CanadaPostException::class);
-        $this->expectExceptionMessage('malformed date');
-        JsonResponse::extractIsoDateTime(JsonFixture::load($json), 'eventDateTime');
-    }
-
-    public function testExtractIsoDateTimeWithInvalidIsoDateTime(): void
-    {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, '2026-02-30T20:00:00+05:00', 'eventDateTime');
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $dateTime, 'eventDateTime');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid date');
-        JsonResponse::extractIsoDateTime(JsonFixture::load($json), 'eventDateTime');
+        JsonResponse::extractDateTime(JsonFixture::load($json), 'eventDateTime');
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function getInvalidDateTimes(): iterable
+    {
+        yield 'February with 30 days' => ['2026-02-30'];
+        yield 'February with 30 days (ISO)' => ['2026-02-30T20:00:00-05:00'];
+        yield 'Invalid time' => ['20260201:999999'];
+        yield 'Malformed' => ['not a date'];
+        yield 'Missing seconds' => ['2026-12-25T12:34'];
     }
     // endregion
 

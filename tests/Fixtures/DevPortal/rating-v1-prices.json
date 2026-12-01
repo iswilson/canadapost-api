@@ -39,7 +39,7 @@
             "amDelivery": false,
             "guaranteedDelivery": true,
             "expectedTransitTime": 2,
-            "expectedDeliveryDate": "2026-12-25T00:00:00.000Z"
+            "expectedDeliveryDate": "2026-12-25"
         }
     },
     {
@@ -82,7 +82,7 @@
             "amDelivery": false,
             "guaranteedDelivery": true,
             "expectedTransitTime": 1,
-            "expectedDeliveryDate": "2026-12-24T00:00:00.000Z"
+            "expectedDeliveryDate": "2026-12-24"
         }
     }
 ]
