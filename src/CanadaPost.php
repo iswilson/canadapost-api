@@ -4,7 +4,10 @@ declare(strict_types=1);
 
 namespace iswilson\CanadaPost;
 
+use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
+use iswilson\CanadaPost\Platform\DevPortal\AccessToken;
+use iswilson\CanadaPost\Platform\DevPortal\DevPortal;
 use iswilson\CanadaPost\Platform\DevProgram\DevProgram;
 use Psr\Log\LoggerInterface;
 
@@ -57,6 +60,72 @@ final class CanadaPost
             contractId: $contractId,
             sandbox: $sandbox,
             logger: $logger,
+            timeout: $timeout,
+            handler: $handler,
+        );
+    }
+
+    /**
+     * Canada Post Developer Portal (JSON).
+     *
+     * @param string $customerNumber
+     *   Customer number of the owner of the mail (mailed on behalf of customer).
+     * @param string|null $contractId
+     *   Optional contract ID for commercial customers.
+     * @param LoggerInterface|null $logger
+     *   Optional logging interface.
+     * @param float|null $timeout
+     *   Total timeout of the request in seconds (default 30).
+     * @param callable|null $handler
+     *   Internal: Optional Guzzle handler for tests.
+     *
+     * @return DevPortal
+     *
+     * @throws InvalidArgumentException
+     */
+    public static function devPortal(
+        string $customerNumber,
+        ?string $contractId = null,
+        ?LoggerInterface $logger = null,
+        ?float $timeout = null,
+        ?callable $handler = null,
+    ): DevPortal {
+        return new DevPortal(
+            customerNumber: $customerNumber,
+            contractId: $contractId,
+            logger: $logger,
+            timeout: $timeout,
+            handler: $handler,
+        );
+    }
+
+    /**
+     * Fetch access token for Canada Post Developer Portal (JSON).
+     *
+     * @param string $clientId
+     *   Developer Portal app client id.
+     * @param string $clientSecret
+     *   Developer Portal app client secret.
+     * @param float|null $timeout
+     *   Total timeout of the request in seconds (default 30).
+     * @param callable|null $handler
+     *   Internal: Optional Guzzle handler for tests.
+     *
+     * @return AccessToken
+     *
+     * @throws CanadaPostException
+     * @throws InvalidArgumentException
+     */
+    public static function getDevPortalAccessToken(
+        string $clientId,
+        #[\SensitiveParameter]
+        string $clientSecret,
+        ?float $timeout = null,
+        ?callable $handler = null,
+    ): AccessToken {
+        return DevPortal::getAccessToken(
+            clientId: $clientId,
+            clientSecret: $clientSecret,
             timeout: $timeout,
             handler: $handler,
         );

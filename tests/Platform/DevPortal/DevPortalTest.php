@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace iswilson\CanadaPost\Tests\Platform\DevPortal;
+
+use GuzzleHttp\Psr7\Response;
+use iswilson\CanadaPost\Exception\CanadaPostException;
+use iswilson\CanadaPost\Exception\InvalidArgumentException;
+use iswilson\CanadaPost\Platform\DevPortal\DevPortal;
+use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+
+#[CoversClass(DevPortal::class)]
+#[Group('DevPortal')]
+final class DevPortalTest extends TestCase
+{
+    use HttpMockHandlerTrait;
+
+    // region Tests for ::__construct()
+    public function testCustomerNumberIsRequired(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Customer number is a required');
+        new DevPortal('', null);
+    }
+
+    #[DataProvider('getInvalidCustomerNumbers')]
+    public function testInvalidCustomerNumbers(string $customerNumber): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Customer number is invalid');
+        new DevPortal($customerNumber, null);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function getInvalidCustomerNumbers(): iterable
+    {
+        yield 'Too long' => ['12345678901'];
+        yield 'Has letters' => ['A1B2C3D4'];
+    }
+
+    #[DataProvider('getInvalidContractIds')]
+    public function testInvalidContractId(string $contractId): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Contract ID is invalid');
+        new DevPortal('123456789', $contractId);
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function getInvalidContractIds(): iterable
+    {
+        yield 'Too long' => ['12345678901'];
+        yield 'Has letters' => ['A1B2C3D4'];
+    }
+    // endregion
+
+    // region Tests for ::getAccessToken()
+    public function testClientIdIsRequired(): void
+    {
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response()]);
+        try {
+            DevPortal::getAccessToken('', 'secret', handler: $handlerStack);
+            self::fail('Expected InvalidArgumentException exception to be thrown.');
+        } catch (InvalidArgumentException $e) {
+            self::assertStringContainsString('Client ID is a required', $e->getMessage());
+            self::assertCount(0, $historyContainer);
+        }
+    }
+
+    public function testClientSecretIsRequired(): void
+    {
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response()]);
+        try {
+            DevPortal::getAccessToken('client', '', handler: $handlerStack);
+            self::fail('Expected InvalidArgumentException exception to be thrown.');
+        } catch (InvalidArgumentException $e) {
+            self::assertStringContainsString('Client secret is a required', $e->getMessage());
+            self::assertCount(0, $historyContainer);
+        }
+    }
+
+    public function testRequest(): void
+    {
+        $json = FixtureFile::load('DevPortal/oauth2-token.json');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
+
+        DevPortal::getAccessToken('client', 'secret', handler: $handlerStack);
+
+        $request = $historyContainer[0]['request'];
+        self::assertSame('POST', $request->getMethod());
+        self::assertStringEndsWith('/oauth2/token', $request->getUri()->getPath());
+        self::assertSame('application/json', $request->getHeaderLine('Accept'));
+        self::assertSame('application/x-www-form-urlencoded', $request->getHeaderLine('Content-Type'));
+        parse_str((string) $request->getBody(), $params);
+        self::assertSame([
+            'scope' => 'merchant',
+            'grant_type' => 'client_credentials',
+            'client_id' => 'client',
+            'client_secret' => 'secret',
+        ], $params);
+    }
+
+    public function testTimeoutParameterIsPassed(): void
+    {
+        $json = FixtureFile::load('DevPortal/oauth2-token.json');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
+
+        DevPortal::getAccessToken('client', 'secret', 5.0, handler: $handlerStack);
+        self::assertSame(5.0, $historyContainer[0]['options']['timeout']);
+    }
+
+    public function testResult(): void
+    {
+        $json = FixtureFile::load('DevPortal/oauth2-token.json');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
+
+        $token = DevPortal::getAccessToken('client', 'secret', handler: $handlerStack);
+        self::assertSame('secret', $token->token);
+        self::assertFalse($token->isExpired());
+    }
+
+    public function testError(): void
+    {
+        $json = FixtureFile::load('DevPortal/error-oauth.json');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(401, body: $json)]);
+
+        try {
+            DevPortal::getAccessToken('client', 'secret', handler: $handlerStack);
+            self::fail('Expected CanadaPostException exception to be thrown.');
+        } catch (CanadaPostException $e) {
+            self::assertSame(401, $e->httpStatusCode);
+            self::assertSame('Canada Post API request failed (test).', $e->getMessage());
+        }
+    }
+    // endregion
+}
