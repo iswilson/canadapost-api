@@ -68,6 +68,8 @@ final class CanadaPost
     /**
      * Canada Post Developer Portal (JSON).
      *
+     * @param string $accessToken
+     *   Developer Portal access token obtained via ::getDevPortalAccessToken().
      * @param string $customerNumber
      *   Customer number of the owner of the mail (mailed on behalf of customer).
      * @param string|null $contractId
@@ -84,6 +86,8 @@ final class CanadaPost
      * @throws InvalidArgumentException
      */
     public static function devPortal(
+        #[\SensitiveParameter]
+        string $accessToken,
         string $customerNumber,
         ?string $contractId = null,
         ?LoggerInterface $logger = null,
@@ -91,6 +95,7 @@ final class CanadaPost
         ?callable $handler = null,
     ): DevPortal {
         return new DevPortal(
+            accessToken: $accessToken,
             customerNumber: $customerNumber,
             contractId: $contractId,
             logger: $logger,

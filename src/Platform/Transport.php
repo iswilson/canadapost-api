@@ -33,7 +33,11 @@ final readonly class Transport
     private ClientInterface $client;
 
     /**
-     * @param array{handler?: callable|null, auth?: array{string, string}} $guzzleOptions
+     * @param array{
+     *     handler?: callable|null,
+     *     headers?: array<string, non-empty-list<string>|string>,
+     *     auth?: array{string, string},
+     * } $guzzleOptions
      *   Guzzle client options {@see https://docs.guzzlephp.org/en/stable/request-options.html}.
      */
     public function __construct(

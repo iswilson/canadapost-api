@@ -30,6 +30,8 @@ final readonly class DevPortal
      * @throws InvalidArgumentException
      */
     public function __construct(
+        #[\SensitiveParameter]
+        string $accessToken,
         string $customerNumber,
         ?string $contractId,
         ?LoggerInterface $logger = null,
@@ -37,6 +39,12 @@ final readonly class DevPortal
         /** Internal: Optional Guzzle handler for tests. */
         ?callable $handler = null,
     ) {
+        // Validate access token.
+        $accessToken = trim($accessToken);
+        if ($accessToken === '') {
+            throw new InvalidArgumentException('Access token is a required field.');
+        }
+
         // Validate customer number.
         $this->customerNumber = trim($customerNumber);
         if ($this->customerNumber === '') {
@@ -56,6 +64,7 @@ final readonly class DevPortal
         $this->transport = new Transport(
             self::BASE_URL,
             guzzleOptions: [
+                'headers' => ['Authorization' => 'Bearer ' . $accessToken],
                 'handler' => $handler,
             ],
             timeout: $timeout,

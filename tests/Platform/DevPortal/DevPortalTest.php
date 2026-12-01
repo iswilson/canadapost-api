@@ -23,11 +23,18 @@ final class DevPortalTest extends TestCase
     use HttpMockHandlerTrait;
 
     // region Tests for ::__construct()
+    public function testAccessTokenIsRequired(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Access token is a required');
+        new DevPortal('    ', '123456789', null);
+    }
+
     public function testCustomerNumberIsRequired(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Customer number is a required');
-        new DevPortal('', null);
+        new DevPortal(TestValues::ACCESS_TOKEN, '    ', null);
     }
 
     #[DataProvider('getInvalidCustomerNumbers')]
@@ -35,7 +42,7 @@ final class DevPortalTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Customer number is invalid');
-        new DevPortal($customerNumber, null);
+        new DevPortal(TestValues::ACCESS_TOKEN, $customerNumber, null);
     }
 
     /**
@@ -52,7 +59,7 @@ final class DevPortalTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Contract ID is invalid');
-        new DevPortal('123456789', $contractId);
+        new DevPortal(TestValues::ACCESS_TOKEN, '123456789', $contractId);
     }
 
     /**
