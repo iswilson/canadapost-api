@@ -58,7 +58,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = FixtureFile::load('DevPortal/rating-v1-prices.json');
         $items = JsonResponse::toItems(new Response(body: $json), 'serviceCode');
-        self::assertCount(1, $items);
+        self::assertCount(2, $items);
         self::assertSame('DOM.EP', $items[0]['serviceCode']);
     }
 
@@ -287,53 +287,6 @@ final class JsonResponseTest extends TestCase
     }
     // endregion
 
-    // region Tests for ::extractTextOrEmpty()
-    #[DataProvider('getValidExtractTextOrEmptyValues')]
-    public function testExtractOrEmptyWithValidValue(mixed $value, ?string $expectedValue): void
-    {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'serviceName');
-        $text = JsonResponse::extractTextOrEmpty(JsonFixture::load($json), 'serviceName');
-        self::assertSame($expectedValue, $text);
-    }
-
-    /**
-     * @return iterable<string, array{mixed, string|null}>
-     */
-    public static function getValidExtractTextOrEmptyValues(): iterable
-    {
-        yield 'Has whitespace' => ['  Testing   ', 'Testing'];
-        yield 'Integer' => [1234567890123456, '1234567890123456'];
-        yield 'Null' => [null, null];
-        yield 'Empty string' => ['', ''];
-    }
-
-    public function testExtractTextOrEmptyWithMissingField(): void
-    {
-        $json = JsonFixture::withoutField(self::TEST_JSON, 'serviceName');
-        $text = JsonResponse::extractTextOrEmpty(JsonFixture::load($json), 'serviceName');
-        self::assertNull($text);
-    }
-
-    #[DataProvider('getInvalidExtractTextOrEmptyValues')]
-    public function testExtractTextOrEmptyWithInvalidValue(mixed $value): void
-    {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'serviceName');
-        $this->expectException(CanadaPostException::class);
-        $this->expectExceptionMessage('invalid text value');
-        JsonResponse::extractTextOrEmpty(JsonFixture::load($json), 'serviceName');
-    }
-
-    /**
-     * @return iterable<string, array{mixed}>
-     */
-    public static function getInvalidExtractTextOrEmptyValues(): iterable
-    {
-        yield 'Float' => [3.14];
-        yield 'Array' => [['invalid' => 'value']];
-        yield 'Boolean' => [true];
-    }
-    // endregion
-
     // region Tests for ::extractInt()
     #[DataProvider('getValidExtractIntValues')]
     public function testExtractIntWithValidValue(mixed $value, int $expectedValue): void
@@ -382,6 +335,60 @@ final class JsonResponseTest extends TestCase
         $json = JsonFixture::withoutField(self::TEST_JSON, 'pin');
         $int = JsonResponse::extractInt(JsonFixture::load($json), 'pin');
         self::assertNull($int);
+    }
+    // endregion
+
+    // region Tests for ::extractNumber()
+    #[DataProvider('getValidExtractNumberValues')]
+    public function testExtractNumberWithValidValue(mixed $value, float|int|null $expectedValue): void
+    {
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'pin');
+        $number = JsonResponse::extractNumber(JsonFixture::load($json), 'pin');
+        self::assertSame($expectedValue, $number);
+    }
+
+    /**
+     * @return iterable<string, array{mixed, float|int|null}>
+     */
+    public static function getValidExtractNumberValues(): iterable
+    {
+        yield 'Integer' => [1234, 1234];
+        yield 'Float' => [12.34, 12.34];
+        yield 'Null' => [null, null];
+    }
+
+    #[DataProvider('getInvalidExtractNumberValues')]
+    public function testExtractNumberWithInvalidValue(mixed $value): void
+    {
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'pin');
+        $this->expectException(CanadaPostException::class);
+        $this->expectExceptionMessage('invalid number');
+        JsonResponse::extractNumber(JsonFixture::load($json), 'pin');
+    }
+
+    /**
+     * @return iterable<string, array{mixed}>
+     */
+    public static function getInvalidExtractNumberValues(): iterable
+    {
+        yield 'String' => ['12.34'];
+        yield 'Boolean' => [true];
+        yield 'Array' => [['invalid' => 'value']];
+    }
+
+    public function testExtractNumberWithEmptyField(): void
+    {
+        $json = JsonFixture::withEmptyField(self::TEST_JSON, 'pin');
+        $this->expectException(CanadaPostException::class);
+        $this->expectExceptionMessage('invalid number');
+        JsonResponse::extractNumber(JsonFixture::load($json), 'pin');
+    }
+
+    public function testExtractNumberWithMissingField(): void
+    {
+        $json = JsonFixture::withoutField(self::TEST_JSON, 'pin');
+        $number = JsonResponse::extractNumber(JsonFixture::load($json), 'pin');
+        self::assertNull($number);
     }
     // endregion
 
@@ -483,6 +490,26 @@ final class JsonResponseTest extends TestCase
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid date');
         JsonResponse::extractIsoDateTime(JsonFixture::load($json), 'eventDateTime');
+    }
+    // endregion
+
+    // region Tests for ::extractValue() via ::extractText()
+    public function testMissingKeysParam(): void
+    {
+        $this->expectException(\LogicException::class);
+        $this->expectExceptionMessage('At least one key is required');
+        JsonResponse::extractText(['test' => 'value']);
+    }
+
+    public function testMalformedPath(): void
+    {
+        $this->expectException(CanadaPostException::class);
+        $this->expectExceptionMessage('returned an invalid value for test_level_2');
+        JsonResponse::extractText([
+            'test_level_1' => [
+                'test_level_2' => 'test_level_3',
+            ],
+        ], 'test_level_1', 'test_level_2', 'test_level_3');
     }
     // endregion
 }

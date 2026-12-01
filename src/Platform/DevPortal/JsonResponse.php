@@ -25,7 +25,8 @@ final class JsonResponse
         if (array_is_list($data) || !array_key_exists($expectedKey, $data)) {
             throw new CanadaPostException(
                 sprintf(
-                    'Canada Post API returned valid JSON but required structure is missing, expected an object containing %s.',
+                    'Canada Post API returned valid JSON but required structure is missing,'
+                    . ' expected an object containing %s.',
                     $expectedKey,
                 ),
                 httpStatusCode: $response->getStatusCode(),
@@ -47,7 +48,8 @@ final class JsonResponse
         if (!array_is_list($data) || count(array_column($data, $expectedKey)) !== count($data)) {
             throw new CanadaPostException(
                 sprintf(
-                    'Canada Post API returned valid JSON but required structure is missing, expected a list of objects each containing %s.',
+                    'Canada Post API returned valid JSON but required structure is missing,'
+                    . ' expected a list of objects each containing %s.',
                     $expectedKey,
                 ),
                 httpStatusCode: $response->getStatusCode(),
@@ -189,9 +191,9 @@ final class JsonResponse
      * @throws CanadaPostException
      *   When value isn't text.
      */
-    public static function extractText(array $data, string $key): ?string
+    public static function extractText(array $data, string ...$keys): ?string
     {
-        $text = $data[$key] ?? '';
+        $text = self::extractValue($data, $keys) ?? '';
 
         if (!is_string($text) && !is_int($text)) {
             throw new CanadaPostException('Canada Post API returned an invalid text value.');
@@ -204,35 +206,15 @@ final class JsonResponse
     /**
      * @param array<mixed> $data
      *
-     * @return string|null
-     *   Returns null if value is missing.
-     *
-     * @throws CanadaPostException
-     *   When value isn't text or null.
-     */
-    public static function extractTextOrEmpty(array $data, string $key): ?string
-    {
-        $text = $data[$key] ?? null;
-
-        if (!is_string($text) && !is_int($text) && !is_null($text)) {
-            throw new CanadaPostException('Canada Post API returned an invalid text value.');
-        }
-
-        return ($text === null) ? null : trim((string) $text);
-    }
-
-    /**
-     * @param array<mixed> $data
-     *
      * @return int|null
      *   Returns null if value is empty or missing.
      *
      * @throws CanadaPostException
      *   On invalid number.
      */
-    public static function extractInt(array $data, string $key): ?int
+    public static function extractInt(array $data, string ...$keys): ?int
     {
-        $text = self::extractText($data, $key);
+        $text = self::extractText($data, ...$keys);
         if ($text === null) {
             return null;
         }
@@ -242,6 +224,26 @@ final class JsonResponse
         }
 
         return (int) $text;
+    }
+
+    /**
+     * @param array<mixed> $data
+     *
+     * @return float|int|null
+     *   Returns null if value is missing.
+     *
+     * @throws CanadaPostException
+     *   On invalid number.
+     */
+    public static function extractNumber(array $data, string ...$keys): float|int|null
+    {
+        $number = self::extractValue($data, $keys);
+
+        if ($number !== null && !is_float($number) && !is_int($number)) {
+            throw new CanadaPostException('Canada Post API returned an invalid number.');
+        }
+
+        return $number;
     }
 
     /**
@@ -284,9 +286,9 @@ final class JsonResponse
      * @throws CanadaPostException
      *   On invalid or malformed date.
      */
-    public static function extractIsoDateTime(array $data, string $key): ?\DateTimeImmutable
+    public static function extractIsoDateTime(array $data, string ...$keys): ?\DateTimeImmutable
     {
-        $text = self::extractText($data, $key);
+        $text = self::extractText($data, ...$keys);
         if ($text === null) {
             return null;
         }
@@ -306,5 +308,43 @@ final class JsonResponse
         }
 
         return $date;
+    }
+
+    /**
+     * Walk provided path and return value at end (or null if missing).
+     *
+     * @param array<mixed> $data
+     * @param array<int|string> $keys
+     *   List of array keys to walk through.
+     *
+     * @throws CanadaPostException
+     *   When part of the path (except end) isn't an array.
+     */
+    private static function extractValue(array $data, array $keys): mixed
+    {
+        $key = array_shift($keys)
+            ?? throw new \LogicException('At least one key is required.');
+
+        if (!array_key_exists($key, $data)) {
+            return null;
+        }
+
+        // Arrived at last key.
+        if ($keys === []) {
+            return $data[$key];
+        }
+
+        // Check if next step is null.
+        if ($data[$key] === null) {
+            return null;
+        }
+
+        // Check if we can go deeper.
+        if (!is_array($data[$key])) {
+            throw new CanadaPostException(sprintf('Canada Post API returned an invalid value for %s.', $key));
+        }
+
+        // Go deeper.
+        return self::extractValue($data[$key], $keys);
     }
 }

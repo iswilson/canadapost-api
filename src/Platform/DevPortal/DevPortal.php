@@ -7,6 +7,7 @@ namespace iswilson\CanadaPost\Platform\DevPortal;
 use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Platform\Transport;
+use iswilson\CanadaPost\Rating\RatingClientInterface;
 use iswilson\CanadaPost\ServiceInfo\ServiceInfoClientInterface;
 use iswilson\CanadaPost\Tracking\TrackingClientInterface;
 use Psr\Log\LoggerInterface;
@@ -119,6 +120,14 @@ final readonly class DevPortal
         ]));
 
         return AccessToken::fromResponse($response, new \DateTimeImmutable());
+    }
+
+    /**
+     * Rating endpoint.
+     */
+    public function rating(): RatingClientInterface
+    {
+        return new RatingClient($this->transport, $this->customerNumber, $this->contractId);
     }
 
     /**

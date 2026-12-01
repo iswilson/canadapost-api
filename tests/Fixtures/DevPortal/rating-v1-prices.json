@@ -6,7 +6,7 @@
             "href": "https://api.canadapost-postescanada.ca/prod/devportal-portaildesdeveloppeurs/rating/v1/services/DOM.EP?country=CA",
             "mediaType": "application/json"
         },
-        "serviceName": "pricequoteservicename",
+        "serviceName": "Expedited Parcel",
         "priceDetails": {
             "base": 10,
             "taxes": {
@@ -40,6 +40,49 @@
             "guaranteedDelivery": true,
             "expectedTransitTime": 2,
             "expectedDeliveryDate": "2026-12-25T00:00:00.000Z"
+        }
+    },
+    {
+        "serviceCode": "DOM.XP",
+        "serviceLink": {
+            "rel": "service",
+            "href": "https://api.canadapost-postescanada.ca/prod/devportal-portaildesdeveloppeurs/rating/v1/services/DOM.XP?country=CA",
+            "mediaType": "application/json"
+        },
+        "serviceName": "Xpresspost",
+        "priceDetails": {
+            "base": 20,
+            "taxes": {
+                "gst": {
+                    "amt": 0,
+                    "percent": 0
+                },
+                "pst": {
+                    "amt": 0,
+                    "percent": 0
+                },
+                "hst": {
+                    "amt": 2.6,
+                    "percent": 10
+                }
+            },
+            "due": 22.6,
+            "adjustments": [
+                {
+                    "adjustmentCode": "adjustmentCode",
+                    "adjustmentName": "adjustmentName",
+                    "adjustmentCost": 0
+                }
+            ]
+        },
+        "weightDetails": {
+            "cubedWeight": 1
+        },
+        "serviceStandard": {
+            "amDelivery": false,
+            "guaranteedDelivery": true,
+            "expectedTransitTime": 1,
+            "expectedDeliveryDate": "2026-12-24T00:00:00.000Z"
         }
     }
 ]
