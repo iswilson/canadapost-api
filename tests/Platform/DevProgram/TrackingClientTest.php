@@ -11,6 +11,7 @@ use iswilson\CanadaPost\Exception\NotFoundException;
 use iswilson\CanadaPost\Platform\DevProgram\TrackingClient;
 use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use iswilson\CanadaPost\Tests\Support\XmlFixture;
 use iswilson\CanadaPost\Tracking\DeliveryOptionCompleted;
@@ -259,7 +260,10 @@ final class TrackingClientTest extends TestCase
     private function tracking(callable $handler): TrackingClient
     {
         return new TrackingClient(
-            new Transport('https://localhost', ['handler' => $handler, 'auth' => ['username', 'password']]),
+            new Transport(
+                'https://localhost',
+                ['handler' => $handler, 'auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
+            ),
         );
     }
 

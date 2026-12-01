@@ -10,6 +10,7 @@ use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Platform\DevPortal\AccessToken;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
 use iswilson\CanadaPost\Tests\Support\JsonFixture;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -25,7 +26,7 @@ final class AccessTokenTest extends TestCase
         $json = FixtureFile::load('DevPortal/oauth2-token.json');
         $now = new \DateTimeImmutable();
         $token = AccessToken::fromResponse(new Response(body: $json), $now);
-        self::assertEquals(new AccessToken('secret', $now->add(new \DateInterval('PT3600S'))), $token);
+        self::assertEquals(new AccessToken(TestValues::ACCESS_TOKEN, $now->add(new \DateInterval('PT3600S'))), $token);
     }
 
     public function testLowercaseTokenType(): void
@@ -33,7 +34,7 @@ final class AccessTokenTest extends TestCase
         $json = JsonFixture::withFieldEqualTo(FixtureFile::load('DevPortal/oauth2-token.json'), 'token_type', 'bearer');
         $now = new \DateTimeImmutable();
         $token = AccessToken::fromResponse(new Response(body: $json), $now);
-        self::assertEquals(new AccessToken('secret', $now->add(new \DateInterval('PT3600S'))), $token);
+        self::assertEquals(new AccessToken(TestValues::ACCESS_TOKEN, $now->add(new \DateInterval('PT3600S'))), $token);
     }
 
     #[DataProvider('getInvalidResponses')]
@@ -64,14 +65,14 @@ final class AccessTokenTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('can not be negative');
-        (new AccessToken('secret', new \DateTimeImmutable()))->isExpired(marginSeconds: -1);
+        (new AccessToken(TestValues::ACCESS_TOKEN, new \DateTimeImmutable()))->isExpired(marginSeconds: -1);
     }
 
     public function testValidTokenExpiry(): void
     {
         $now = new \DateTimeImmutable();
         $expiry = $now->add(new \DateInterval('PT40S'));
-        $token = new AccessToken('secret', $expiry);
+        $token = new AccessToken(TestValues::ACCESS_TOKEN, $expiry);
 
         self::assertFalse($token->isExpired($now));
         self::assertTrue($token->isExpired($now, 45));

@@ -9,6 +9,7 @@ use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Platform\DevPortal\DevPortal;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -70,7 +71,7 @@ final class DevPortalTest extends TestCase
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [new Response()]);
         try {
-            DevPortal::getAccessToken('', 'secret', handler: $handlerStack);
+            DevPortal::getAccessToken('', TestValues::CLIENT_SECRET, handler: $handlerStack);
             self::fail('Expected InvalidArgumentException exception to be thrown.');
         } catch (InvalidArgumentException $e) {
             self::assertStringContainsString('Client ID is a required', $e->getMessage());
@@ -83,7 +84,7 @@ final class DevPortalTest extends TestCase
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [new Response()]);
         try {
-            DevPortal::getAccessToken('client', '', handler: $handlerStack);
+            DevPortal::getAccessToken(TestValues::CLIENT_ID, '', handler: $handlerStack);
             self::fail('Expected InvalidArgumentException exception to be thrown.');
         } catch (InvalidArgumentException $e) {
             self::assertStringContainsString('Client secret is a required', $e->getMessage());
@@ -97,7 +98,7 @@ final class DevPortalTest extends TestCase
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
 
-        DevPortal::getAccessToken('client', 'secret', handler: $handlerStack);
+        DevPortal::getAccessToken(TestValues::CLIENT_ID, TestValues::CLIENT_SECRET, handler: $handlerStack);
 
         $request = $historyContainer[0]['request'];
         self::assertSame('POST', $request->getMethod());
@@ -108,8 +109,8 @@ final class DevPortalTest extends TestCase
         self::assertSame([
             'scope' => 'merchant',
             'grant_type' => 'client_credentials',
-            'client_id' => 'client',
-            'client_secret' => 'secret',
+            'client_id' => TestValues::CLIENT_ID,
+            'client_secret' => TestValues::CLIENT_SECRET,
         ], $params);
     }
 
@@ -119,7 +120,7 @@ final class DevPortalTest extends TestCase
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
 
-        DevPortal::getAccessToken('client', 'secret', 5.0, handler: $handlerStack);
+        DevPortal::getAccessToken(TestValues::CLIENT_ID, TestValues::CLIENT_SECRET, 5.0, handler: $handlerStack);
         self::assertSame(5.0, $historyContainer[0]['options']['timeout']);
     }
 
@@ -129,8 +130,8 @@ final class DevPortalTest extends TestCase
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
 
-        $token = DevPortal::getAccessToken('client', 'secret', handler: $handlerStack);
-        self::assertSame('secret', $token->token);
+        $token = DevPortal::getAccessToken(TestValues::CLIENT_ID, TestValues::CLIENT_SECRET, handler: $handlerStack);
+        self::assertSame(TestValues::ACCESS_TOKEN, $token->token);
         self::assertFalse($token->isExpired());
     }
 
@@ -141,7 +142,7 @@ final class DevPortalTest extends TestCase
         $handlerStack = $this->handlerStack($historyContainer, [new Response(401, body: $json)]);
 
         try {
-            DevPortal::getAccessToken('client', 'secret', handler: $handlerStack);
+            DevPortal::getAccessToken(TestValues::CLIENT_ID, TestValues::CLIENT_SECRET, handler: $handlerStack);
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(401, $e->httpStatusCode);

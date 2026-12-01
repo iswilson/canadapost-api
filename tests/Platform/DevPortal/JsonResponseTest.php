@@ -9,6 +9,7 @@ use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Platform\DevPortal\JsonResponse;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
 use iswilson\CanadaPost\Tests\Support\JsonFixture;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -32,7 +33,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = FixtureFile::load('DevPortal/oauth2-token.json');
         $item = JsonResponse::toItem(new Response(body: $json), 'access_token');
-        self::assertSame('secret', $item['access_token']);
+        self::assertSame(TestValues::ACCESS_TOKEN, $item['access_token']);
     }
 
     public function testToItemWithValidResponseMissingKey(): void

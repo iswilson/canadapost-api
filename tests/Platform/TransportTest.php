@@ -16,6 +16,7 @@ use iswilson\CanadaPost\Logging\LogType;
 use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\Tests\Support\Doubles\SpyLogger;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -50,8 +51,15 @@ final class TransportTest extends TestCase
 
     public function testRequestAuthorizationHeaderIsPresent(): void
     {
-        $request = $this->captureHttpTransaction('POST', 'test', guzzleOptions: ['auth' => ['username', 'password']])['request'];
-        self::assertSame('Basic ' . base64_encode('username:password'), $request->getHeaderLine('Authorization'));
+        $request = $this->captureHttpTransaction(
+            'POST',
+            'test',
+            guzzleOptions: ['auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
+        )['request'];
+        self::assertSame(
+            'Basic ' . base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
+            $request->getHeaderLine('Authorization'),
+        );
     }
 
     public function testNoRequestAuthorizationHeaderUnlessProvided(): void
@@ -273,13 +281,21 @@ final class TransportTest extends TestCase
     public function testNoCredentialsAreLogged(): void
     {
         $spyLogger = new SpyLogger();
-        $this->captureHttpTransaction('POST', 'test', guzzleOptions: ['auth' => ['username', 'password']], logger: $spyLogger);
+        $this->captureHttpTransaction(
+            'POST',
+            'test',
+            guzzleOptions: ['auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
+            logger: $spyLogger,
+        );
 
         self::assertCount(2, $spyLogger->records());
 
         foreach ($spyLogger->records() as $record) {
-            self::assertStringNotContainsString('password', $record->message);
-            self::assertStringNotContainsString(base64_encode('username:password'), $record->message);
+            self::assertStringNotContainsString(TestValues::PASSWORD, $record->message);
+            self::assertStringNotContainsString(
+                base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
+                $record->message,
+            );
         }
 
         if (str_contains($spyLogger->sole(LogType::Request)->message, 'Authorization:')) {
@@ -293,10 +309,13 @@ final class TransportTest extends TestCase
         $request = $this->captureHttpTransaction(
             'POST',
             'test',
-            guzzleOptions: ['auth' => ['username', 'password']],
+            guzzleOptions: ['auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
             logger: $spyLogger,
         )['request'];
-        self::assertSame('Basic ' . base64_encode('username:password'), $request->getHeaderLine('Authorization'));
+        self::assertSame(
+            'Basic ' . base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
+            $request->getHeaderLine('Authorization'),
+        );
     }
 
     public function testRequestLogFormat(): void
@@ -358,7 +377,11 @@ final class TransportTest extends TestCase
 
         // Add key 'result' for response after it passed through send.
         $result = $this
-            ->transport(guzzleOptions: ['handler' => $handlerStack] + $guzzleOptions, timeout: $timeout, logger: $logger)
+            ->transport(
+                guzzleOptions: ['handler' => $handlerStack] + $guzzleOptions,
+                timeout: $timeout,
+                logger: $logger,
+            )
             ->send($method, $path, $headers, $body);
         $firstTransaction = $historyContainer[0] ?? throw new \LogicException('No request sent.');
         $firstTransaction['result'] = $result;

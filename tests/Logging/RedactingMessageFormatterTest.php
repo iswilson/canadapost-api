@@ -14,6 +14,7 @@ use iswilson\CanadaPost\Rating\Destination;
 use iswilson\CanadaPost\Rating\Parcel;
 use iswilson\CanadaPost\Tests\Support\Doubles\SpyLogger;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -134,7 +135,14 @@ final class RedactingMessageFormatterTest extends TestCase
             new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
-        CanadaPost::devProgram('username', 'password', '12345789', '135792468', logger: $logger, handler: $handlerStack)
+        CanadaPost::devProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            '12345789',
+            '135792468',
+            logger: $logger,
+            handler: $handlerStack,
+        )
             ->rating()
             ->getRates('K1A0B1', $destination ?? new Destination('CA', 'H0H0H0'), new Parcel(500));
 
@@ -148,7 +156,14 @@ final class RedactingMessageFormatterTest extends TestCase
             new Response(200, [], FixtureFile::load('DevProgram/get-tracking-summary.xml')),
         ]);
 
-        CanadaPost::devProgram('username', 'password', '12345789', '135792468', logger: $logger, handler: $handlerStack)
+        CanadaPost::devProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            '12345789',
+            '135792468',
+            logger: $logger,
+            handler: $handlerStack,
+        )
             ->tracking()
             ->getSummary('ABCDEF1234567890');
 

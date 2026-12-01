@@ -10,6 +10,7 @@ use iswilson\CanadaPost\Platform\DevProgram\ServiceInfoClient;
 use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\ServiceInfo\InfoMessage;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use iswilson\CanadaPost\Tests\Support\XmlFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -57,7 +58,8 @@ final class ServiceInfoClientTest extends TestCase
 
     public function testSuccessfulResponseWithMultipleMessages(): void
     {
-        $result = $this->getServiceInfoTransaction(FixtureFile::load('DevProgram/get-service-info-multiple.xml'))['result'];
+        $xml = FixtureFile::load('DevProgram/get-service-info-multiple.xml');
+        $result = $this->getServiceInfoTransaction($xml)['result'];
 
         self::assertCount(2, $result);
         self::assertSame('Message 1.', $result[0]->messageText);
@@ -102,7 +104,10 @@ final class ServiceInfoClientTest extends TestCase
     private function serviceInfo(callable $handler): ServiceInfoClient
     {
         return new ServiceInfoClient(
-            new Transport('https://localhost', ['handler' => $handler, 'auth' => ['username', 'password']]),
+            new Transport(
+                'https://localhost',
+                ['handler' => $handler, 'auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
+            ),
         );
     }
 

@@ -15,6 +15,7 @@ use iswilson\CanadaPost\Rating\Parcel;
 use iswilson\CanadaPost\Rating\PriceQuote;
 use iswilson\CanadaPost\Tests\Support\Doubles\SpyLogger;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
@@ -49,8 +50,8 @@ final class LoggingTest extends TestCase
         $handlerStack = HandlerStack::create($mock);
 
         CanadaPost::devProgram(
-            'username',
-            'password',
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
             '123456789',
             logger: $spyLogger,
             handler: $handlerStack,
@@ -68,7 +69,13 @@ final class LoggingTest extends TestCase
         $spyLogger = new SpyLogger();
         $mock = new MockHandler();
         $handlerStack = HandlerStack::create($mock);
-        $platform = CanadaPost::devProgram('username', 'password', '123456789', logger: $spyLogger, handler: $handlerStack);
+        $platform = CanadaPost::devProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            '123456789',
+            logger: $spyLogger,
+            handler: $handlerStack,
+        );
 
         $mock->append(new Response(200, [], FixtureFile::load('DevProgram/get-tracking-summary.xml')));
         $platform->tracking()->getSummary(
@@ -107,8 +114,8 @@ final class LoggingTest extends TestCase
         $handlerStack = HandlerStack::create($mock);
 
         return CanadaPost::devProgram(
-            'username',
-            'password',
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
             '123456789',
             logger: $logger,
             handler: $handlerStack,

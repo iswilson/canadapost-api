@@ -10,6 +10,7 @@ use iswilson\CanadaPost\Platform\DevProgram\DevProgram;
 use iswilson\CanadaPost\Rating\Destination;
 use iswilson\CanadaPost\Rating\Parcel;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -28,21 +29,21 @@ final class DevProgramTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Username is a required');
-        new DevProgram('', 'password', '123456789', null, true);
+        new DevProgram('', TestValues::PASSWORD, '123456789', null, true);
     }
 
     public function testPasswordIsRequired(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Password is a required');
-        new DevProgram('username', '', '123456789', null, true);
+        new DevProgram(TestValues::USERNAME, '', '123456789', null, true);
     }
 
     public function testCustomerNumberIsRequired(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Customer number is a required');
-        new DevProgram('username', 'password', '', null, true);
+        new DevProgram(TestValues::USERNAME, TestValues::PASSWORD, '', null, true);
     }
 
     #[DataProvider('getInvalidCustomerNumbers')]
@@ -50,7 +51,7 @@ final class DevProgramTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Customer number is invalid');
-        new DevProgram('username', 'password', $customerNumber, null, true);
+        new DevProgram(TestValues::USERNAME, TestValues::PASSWORD, $customerNumber, null, true);
     }
 
     /**
@@ -67,7 +68,7 @@ final class DevProgramTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Contract ID is invalid');
-        new DevProgram('username', 'password', '123456789', $contractId, true);
+        new DevProgram(TestValues::USERNAME, TestValues::PASSWORD, '123456789', $contractId, true);
     }
 
     /**
@@ -86,10 +87,20 @@ final class DevProgramTest extends TestCase
             new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
-        $platform = new DevProgram(' username ', ' password ', '123456789', null, true, handler: $handlerStack);
+        $platform = new DevProgram(
+            ' ' . TestValues::USERNAME . ' ',
+            ' ' . TestValues::PASSWORD . ' ',
+            '123456789',
+            null,
+            true,
+            handler: $handlerStack,
+        );
         $request = $this->getSentRequest($platform, $historyContainer);
 
-        self::assertSame(sprintf('Basic %s', base64_encode('username:password')), $request->getHeaderLine('Authorization'));
+        self::assertSame(
+            'Basic ' . base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
+            $request->getHeaderLine('Authorization'),
+        );
     }
 
     public function testCustomerNumberAndContractIdAreTrimmedAndPresent(): void
@@ -99,7 +110,14 @@ final class DevProgramTest extends TestCase
             new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
-        $platform = new DevProgram('username', 'password', ' 123456789 ', ' 987654321 ', true, handler: $handlerStack);
+        $platform = new DevProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            ' 123456789 ',
+            ' 987654321 ',
+            true,
+            handler: $handlerStack,
+        );
         $request = $this->getSentRequest($platform, $historyContainer);
 
         $body = new \DOMDocument();
@@ -116,7 +134,14 @@ final class DevProgramTest extends TestCase
             new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
-        $platform = new DevProgram('username', 'password', '123456789', $contractId, true, handler: $handlerStack);
+        $platform = new DevProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            '123456789',
+            $contractId,
+            true,
+            handler: $handlerStack,
+        );
         $request = $this->getSentRequest($platform, $historyContainer);
 
         $body = new \DOMDocument();
@@ -141,7 +166,14 @@ final class DevProgramTest extends TestCase
             new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
-        $platform = new DevProgram('username', 'password', '123456789', null, true, handler: $handlerStack);
+        $platform = new DevProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            '123456789',
+            null,
+            true,
+            handler: $handlerStack,
+        );
         $request = $this->getSentRequest($platform, $historyContainer);
 
         self::assertSame('ct.soa-gw.canadapost.ca', $request->getUri()->getHost());
@@ -154,7 +186,14 @@ final class DevProgramTest extends TestCase
             new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
-        $platform = new DevProgram('username', 'password', '123456789', null, false, handler: $handlerStack);
+        $platform = new DevProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            '123456789',
+            null,
+            false,
+            handler: $handlerStack,
+        );
         $request = $this->getSentRequest($platform, $historyContainer);
 
         self::assertSame('soa-gw.canadapost.ca', $request->getUri()->getHost());

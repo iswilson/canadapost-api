@@ -9,6 +9,7 @@ use iswilson\CanadaPost\CanadaPost;
 use iswilson\CanadaPost\Rating\Destination;
 use iswilson\CanadaPost\Rating\Parcel;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\Group;
@@ -27,7 +28,7 @@ final class CanadaPostTest extends TestCase
             new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
-        CanadaPost::devProgram('username', 'password', '123456789', handler: $handlerStack)
+        CanadaPost::devProgram(TestValues::USERNAME, TestValues::PASSWORD, '123456789', handler: $handlerStack)
             ->rating()
             ->getRates('H0H0H0', new Destination('CA', 'H0H0H0'), new Parcel(500));
 
@@ -46,7 +47,13 @@ final class CanadaPostTest extends TestCase
             new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
-        CanadaPost::devProgram('username', 'password', '123456789', timeout: 5, handler: $handlerStack)
+        CanadaPost::devProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            '123456789',
+            timeout: 5,
+            handler: $handlerStack,
+        )
             ->rating()
             ->getRates('K1A0B1', new Destination('CA', 'H0H0H0'), new Parcel(500));
 
