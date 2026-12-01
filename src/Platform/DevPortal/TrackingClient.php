@@ -14,6 +14,8 @@ use iswilson\CanadaPost\Tracking\TrackingClientInterface;
 
 /**
  * Tracking client for Canada Post Developer Portal (JSON).
+ *
+ * @internal
  */
 final readonly class TrackingClient implements TrackingClientInterface
 {

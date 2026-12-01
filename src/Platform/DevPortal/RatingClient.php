@@ -15,6 +15,8 @@ use iswilson\CanadaPost\Rating\ShipmentOption;
 
 /**
  * Rating client for Canada Post Developer Portal (JSON).
+ *
+ * @internal
  */
 final readonly class RatingClient implements RatingClientInterface
 {
@@ -234,8 +236,6 @@ final readonly class RatingClient implements RatingClientInterface
     }
 
     /**
-     * @internal
-     *
      * @throws InvalidArgumentException
      */
     public static function formatDecimal(int $value, int $decimalPlaces): float
@@ -257,8 +257,6 @@ final readonly class RatingClient implements RatingClientInterface
     }
 
     /**
-     * @internal
-     *
      * @throws CanadaPostException
      */
     public static function convertDollarsToCents(float|int $value): int

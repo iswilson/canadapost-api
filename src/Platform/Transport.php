@@ -25,7 +25,9 @@ use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 
 /**
- * HTTP transport for Canada Post Developer Program (XML with Basic auth).
+ * HTTP transport for Canada Post platforms.
+ *
+ * @internal
  */
 final readonly class Transport
 {

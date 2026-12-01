@@ -11,6 +11,8 @@ use iswilson\CanadaPost\ServiceInfo\ServiceInfoClientInterface;
 
 /**
  * Service Info client for Canada Post Developer Program (XML).
+ *
+ * @internal
  */
 final readonly class ServiceInfoClient implements ServiceInfoClientInterface
 {

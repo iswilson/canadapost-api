@@ -15,6 +15,8 @@ use iswilson\CanadaPost\Rating\ShipmentOption;
 
 /**
  * Rating client for Canada Post Developer Program (XML).
+ *
+ * @internal
  */
 final readonly class RatingClient implements RatingClientInterface
 {
@@ -225,8 +227,6 @@ final readonly class RatingClient implements RatingClientInterface
     /**
      * Parse an XML response into an array of PriceQuote.
      *
-     * @internal
-     *
      * @return list<PriceQuote>
      *
      * @throws CanadaPostException
@@ -298,8 +298,6 @@ final readonly class RatingClient implements RatingClientInterface
     /**
      * Format number as a decimal string without converting to float.
      *
-     * @internal
-     *
      * @throws InvalidArgumentException
      */
     public static function formatDecimal(int $value, int $decimalPlaces): string
@@ -320,8 +318,6 @@ final readonly class RatingClient implements RatingClientInterface
 
     /**
      * Convert dollar amount to cents, without floats.
-     *
-     * @internal
      *
      * @throws CanadaPostException
      */
