@@ -8,6 +8,7 @@ use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\ServiceInfo\ServiceInfoClientInterface;
+use iswilson\CanadaPost\Tracking\TrackingClientInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -118,6 +119,14 @@ final readonly class DevPortal
         ]));
 
         return AccessToken::fromResponse($response, new \DateTimeImmutable());
+    }
+
+    /**
+     * Tracking endpoint.
+     */
+    public function tracking(): TrackingClientInterface
+    {
+        return new TrackingClient($this->transport);
     }
 
     /**
