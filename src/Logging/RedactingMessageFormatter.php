@@ -14,10 +14,10 @@ use Psr\Http\Message\ResponseInterface;
  * The following is replaced with [REDACTED]:
  *   - HTTP request headers: authorization, cookie, proxy-authorization.
  *   - HTTP response headers: set-cookie.
- *   - HTTP request/response body XML fields with customer PII:
+ *   - HTTP request/response body XML/JSON fields with customer PII:
  *       - Rating: postal code, zip code.
  *       - Tracking: destination postal ID, customer reference fields, signatory
- *         name.
+ *         name (XML only).
  *
  * @internal
  */
@@ -34,7 +34,7 @@ final readonly class RedactingMessageFormatter implements MessageFormatterInterf
         'Set-Cookie',
     ];
 
-    private const array REDACTED_ELEMENTS = [
+    private const array REDACTED_XML_ELEMENTS = [
         // Rating.
         'postal-code',
         'zip-code',
@@ -45,10 +45,23 @@ final readonly class RedactingMessageFormatter implements MessageFormatterInterf
         'signatory-name',
     ];
 
+    private const array REDACTED_JSON_FIELDS = [
+        // Rating.
+        'postalCode',
+        'zipCode',
+        // Tracking.
+        'destinationPostalId',
+        'customerRef1',
+        'customerRef2',
+    ];
+
     public function __construct(private MessageFormatterInterface $inner) {}
 
-    public function format(RequestInterface $request, ?ResponseInterface $response = null, ?\Throwable $error = null): string
-    {
+    public function format(
+        RequestInterface $request,
+        ?ResponseInterface $response = null,
+        ?\Throwable $error = null,
+    ): string {
         // Redact sensitive headers from request/response.
         foreach (self::REDACTED_HEADERS as $header) {
             if ($request->hasHeader($header)) {
@@ -59,12 +72,22 @@ final readonly class RedactingMessageFormatter implements MessageFormatterInterf
             }
         }
 
+        $message = $this->inner->format($request, $response, $error);
+
         // Redact sensitive XML elements.
-        $elements = implode('|', self::REDACTED_ELEMENTS);
-        return (string) preg_replace(
-            "#<({$elements})>[^<]*</\\1>#",
+        $elements = implode('|', self::REDACTED_XML_ELEMENTS);
+        $message = (string) preg_replace(
+            '#<('. $elements .')>[^<]*</\\1>#',
             '<$1>' . self::REDACTED_MESSAGE . '</$1>',
-            $this->inner->format($request, $response, $error),
+            $message,
+        );
+
+        // Redact sensitive JSON fields.
+        $fields = implode('|', self::REDACTED_JSON_FIELDS);
+        return (string) preg_replace(
+            '#"(' . $fields . ')":"[^"]*"#',
+            '"$1":"' . self::REDACTED_MESSAGE . '"',
+            $message,
         );
     }
 }

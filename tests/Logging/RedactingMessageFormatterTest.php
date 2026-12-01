@@ -14,6 +14,7 @@ use iswilson\CanadaPost\Rating\Destination;
 use iswilson\CanadaPost\Rating\Parcel;
 use iswilson\CanadaPost\Tests\Support\Doubles\SpyLogger;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\JsonFixture;
 use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
@@ -78,19 +79,25 @@ final class RedactingMessageFormatterTest extends TestCase
         yield 'Set-Cookie' => ['Set-Cookie'];
     }
 
-    #[DataProvider('getSensitiveRatingFields')]
-    public function testRatingRequestFieldsAreRedactedFromLog(string $fieldName, string $countryCode, string $postalCode): void
-    {
+    #[DataProvider('getSensitiveXmlRatingFields')]
+    public function testXmlRatingRequestFieldsAreRedactedFromLog(
+        string $fieldName,
+        string $countryCode,
+        string $postalCode,
+    ): void {
         $spyLogger = new SpyLogger();
-        $this->getSentRatingRequest($spyLogger, new Destination($countryCode, $postalCode));
-        self::assertStringContainsString(sprintf('<%s>[REDACTED]</%s>', $fieldName, $fieldName), $spyLogger->sole(LogType::Request)->message);
+        $this->getSentXmlRatingRequest($spyLogger, new Destination($countryCode, $postalCode));
+        self::assertStringContainsString(
+            sprintf('<%s>[REDACTED]</%s>', $fieldName, $fieldName),
+            $spyLogger->sole(LogType::Request)->message,
+        );
         self::assertStringNotContainsString($postalCode, $spyLogger->sole(LogType::Request)->message);
     }
 
     /**
      * @return iterable<string, array{string, string, string}>
      */
-    public static function getSensitiveRatingFields(): iterable
+    public static function getSensitiveXmlRatingFields(): iterable
     {
         yield 'Postal code' => ['postal-code', 'CA', 'H0H0H0'];
         yield 'Zip code 5' => ['zip-code', 'US', '98765'];
@@ -98,19 +105,48 @@ final class RedactingMessageFormatterTest extends TestCase
         yield 'International postal code' => ['postal-code', 'AQ', 'A1B2-C3D4'];
     }
 
-    #[DataProvider('getSensitiveTrackingFields')]
-    public function testTrackingResponseFieldsAreRedactedFromLog(string $fieldName, string $fieldValue): void
+    #[DataProvider('getSensitiveJsonRatingFields')]
+    public function testJsonRatingRequestFieldsAreRedactedFromLog(
+        string $fieldName,
+        string $countryCode,
+        string $postalCode,
+    ): void {
+        $spyLogger = new SpyLogger();
+        $this->getSentJsonRatingRequest($spyLogger, new Destination($countryCode, $postalCode));
+        self::assertStringContainsString(
+            sprintf('"%s":"[REDACTED]"', $fieldName),
+            $spyLogger->sole(LogType::Request)->message,
+        );
+        self::assertStringNotContainsString($postalCode, $spyLogger->sole(LogType::Request)->message);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string}>
+     */
+    public static function getSensitiveJsonRatingFields(): iterable
+    {
+        yield 'Postal code' => ['postalCode', 'CA', 'H0H0H0'];
+        yield 'Zip code 5' => ['zipCode', 'US', '98765'];
+        yield 'Zip code 5-4' => ['zipCode', 'US', '98765-4321'];
+        yield 'International postal code' => ['postalCode', 'AQ', 'A1B2-C3D4'];
+    }
+
+    #[DataProvider('getSensitiveXmlTrackingFields')]
+    public function testXmlTrackingResponseFieldsAreRedactedFromLog(string $fieldName, string $fieldValue): void
     {
         $spyLogger = new SpyLogger();
-        $this->getSentTrackingRequest($spyLogger);
-        self::assertStringContainsString(sprintf('<%s>[REDACTED]</%s>', $fieldName, $fieldName), $spyLogger->sole(LogType::Response)->message);
+        $this->getSentXmlTrackingRequest($spyLogger);
+        self::assertStringContainsString(
+            sprintf('<%s>[REDACTED]</%s>', $fieldName, $fieldName),
+            $spyLogger->sole(LogType::Response)->message,
+        );
         self::assertStringNotContainsString($fieldValue, $spyLogger->sole(LogType::Response)->message);
     }
 
     /**
      * @return iterable<string, array{string, string}>
      */
-    public static function getSensitiveTrackingFields(): iterable
+    public static function getSensitiveXmlTrackingFields(): iterable
     {
         yield 'Destination postal ID' => ['destination-postal-id', 'K1A'];
         yield 'Customer reference #1' => ['customer-ref-1', 'testing123'];
@@ -118,21 +154,67 @@ final class RedactingMessageFormatterTest extends TestCase
         yield 'Signatory name' => ['signatory-name', 'testing789'];
     }
 
-    public function testOtherRequestFieldsAreNotRedacted(): void
+    #[DataProvider('getSensitiveJsonTrackingFields')]
+    public function testJsonTrackingResponseFieldsAreRedactedFromLog(string $fieldName, string $fieldValue): void
     {
         $spyLogger = new SpyLogger();
-        $this->getSentRatingRequest($spyLogger, new Destination('AQ'));
-        self::assertStringContainsString('<customer-number>12345789</customer-number>', $spyLogger->sole(LogType::Request)->message);
-        self::assertStringContainsString('<contract-id>135792468</contract-id>', $spyLogger->sole(LogType::Request)->message);
-        self::assertStringContainsString('<origin-postal-code>K1A0B1</origin-postal-code>', $spyLogger->sole(LogType::Request)->message);
-        self::assertStringContainsString('<country-code>AQ</country-code>', $spyLogger->sole(LogType::Request)->message);
+        $this->getSentJsonTrackingRequest($spyLogger);
+        self::assertStringContainsString(
+            sprintf('"%s":"[REDACTED]"', $fieldName),
+            $spyLogger->sole(LogType::Response)->message,
+        );
+        self::assertStringNotContainsString($fieldValue, $spyLogger->sole(LogType::Response)->message);
     }
 
-    private function getSentRatingRequest(LoggerInterface $logger, ?Destination $destination = null): RequestInterface
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function getSensitiveJsonTrackingFields(): iterable
     {
+        yield 'Destination postal ID' => ['destinationPostalId', 'K1A'];
+        yield 'Customer reference #1' => ['customerRef1', 'testing123'];
+        yield 'Customer reference #2' => ['customerRef2', 'testing456'];
+    }
+
+    public function testOtherXmlRequestFieldsAreNotRedacted(): void
+    {
+        $spyLogger = new SpyLogger();
+        $this->getSentXmlRatingRequest($spyLogger, new Destination('AQ'));
+        self::assertStringContainsString(
+            '<customer-number>12345789</customer-number>',
+            $spyLogger->sole(LogType::Request)->message,
+        );
+        self::assertStringContainsString(
+            '<contract-id>135792468</contract-id>',
+            $spyLogger->sole(LogType::Request)->message,
+        );
+        self::assertStringContainsString(
+            '<origin-postal-code>K1A0B1</origin-postal-code>',
+            $spyLogger->sole(LogType::Request)->message,
+        );
+        self::assertStringContainsString(
+            '<country-code>AQ</country-code>',
+            $spyLogger->sole(LogType::Request)->message,
+        );
+    }
+
+    public function testOtherJsonRequestFieldsAreNotRedacted(): void
+    {
+        $spyLogger = new SpyLogger();
+        $this->getSentJsonRatingRequest($spyLogger, new Destination('AQ'));
+        self::assertStringContainsString('"customerNumber":"12345789"', $spyLogger->sole(LogType::Request)->message);
+        self::assertStringContainsString('"contractId":"135792468"', $spyLogger->sole(LogType::Request)->message);
+        self::assertStringContainsString('"originPostalCode":"K1A0B1"', $spyLogger->sole(LogType::Request)->message);
+        self::assertStringContainsString('"countryCode":"AQ"', $spyLogger->sole(LogType::Request)->message);
+    }
+
+    private function getSentXmlRatingRequest(
+        LoggerInterface $logger,
+        ?Destination $destination = null,
+    ): RequestInterface {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         CanadaPost::devProgram(
@@ -144,21 +226,71 @@ final class RedactingMessageFormatterTest extends TestCase
             handler: $handlerStack,
         )
             ->rating()
-            ->getRates('K1A0B1', $destination ?? new Destination('CA', 'H0H0H0'), new Parcel(500));
+            ->getRates(
+                'K1A0B1',
+                $destination ?? new Destination('CA', 'H0H0H0'),
+                new Parcel(500),
+            );
 
         return $historyContainer[0]['request'];
     }
 
-    private function getSentTrackingRequest(LoggerInterface $logger): RequestInterface
+    private function getSentJsonRatingRequest(
+        LoggerInterface $logger,
+        ?Destination $destination = null,
+    ): RequestInterface {
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [
+            new Response(body: JsonFixture::compact(FixtureFile::load('DevPortal/rating-v1-prices.json'))),
+        ]);
+
+        CanadaPost::devPortal(
+            TestValues::ACCESS_TOKEN,
+            '12345789',
+            '135792468',
+            logger: $logger,
+            handler: $handlerStack,
+        )
+            ->rating()
+            ->getRates(
+                'K1A0B1',
+                $destination ?? new Destination('CA', 'H0H0H0'),
+                new Parcel(500),
+            );
+
+        return $historyContainer[0]['request'];
+    }
+
+    private function getSentXmlTrackingRequest(LoggerInterface $logger): RequestInterface
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-tracking-summary.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-tracking-summary.xml')),
         ]);
 
         CanadaPost::devProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
+            '12345789',
+            '135792468',
+            logger: $logger,
+            handler: $handlerStack,
+        )
+            ->tracking()
+            ->getSummary('ABCDEF1234567890');
+
+        return $historyContainer[0]['request'];
+    }
+
+    private function getSentJsonTrackingRequest(LoggerInterface $logger): RequestInterface
+    {
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [
+            new Response(body: JsonFixture::compact(FixtureFile::load('DevPortal/tracking-v1-pins.json'))),
+        ]);
+
+        CanadaPost::devPortal(
+            TestValues::ACCESS_TOKEN,
             '12345789',
             '135792468',
             logger: $logger,

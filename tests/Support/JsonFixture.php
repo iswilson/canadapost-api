@@ -25,11 +25,7 @@ final class JsonFixture
         $data = self::load($json);
         $data = self::change($data, $keys, remove: true);
 
-        try {
-            return json_encode($data, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            throw new \LogicException('Unable to encode JSON data.');
-        }
+        return self::unload($data);
     }
 
     /**
@@ -40,11 +36,7 @@ final class JsonFixture
         $data = self::load($json);
         $data = self::change($data, $keys, $replacement);
 
-        try {
-            return json_encode($data, JSON_THROW_ON_ERROR);
-        } catch (\JsonException) {
-            throw new \LogicException('Unable to encode JSON data.');
-        }
+        return self::unload($data);
     }
 
     /**
@@ -65,6 +57,28 @@ final class JsonFixture
         }
 
         return $data;
+    }
+
+    /**
+     * Remove whitespace from JSON string.
+     */
+    public static function compact(string $json): string
+    {
+        return self::unload(self::load($json));
+    }
+
+    /**
+     * Encode provided data into JSON string.
+     *
+     * @param array<mixed> $data
+     */
+    private static function unload(array $data): string
+    {
+        try {
+            return json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        } catch (\JsonException) {
+            throw new \LogicException('Unable to encode JSON data.');
+        }
     }
 
     /**
