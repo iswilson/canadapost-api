@@ -1,0 +1,131 @@
+<?php
+
+declare(strict_types=1);
+
+namespace iswilson\CanadaPost\Tests\Platform\DevPortal;
+
+use GuzzleHttp\Psr7\Response;
+use iswilson\CanadaPost\Exception\CanadaPostException;
+use iswilson\CanadaPost\Platform\DevPortal\ServiceInfoClient;
+use iswilson\CanadaPost\Platform\Transport;
+use iswilson\CanadaPost\ServiceInfo\InfoMessage;
+use iswilson\CanadaPost\Tests\Support\FixtureFile;
+use iswilson\CanadaPost\Tests\Support\JsonFixture;
+use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+use PHPUnit\Framework\TestCase;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+
+#[CoversClass(ServiceInfoClient::class)]
+#[Group('DevPortal')]
+#[Group('ServiceInfo')]
+final class ServiceInfoClientTest extends TestCase
+{
+    use HttpMockHandlerTrait;
+
+    public function testRequest(): void
+    {
+        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
+        $request = $this->getServiceInfoTransaction($json)['request'];
+
+        self::assertSame('GET', $request->getMethod());
+        self::assertStringEndsWith('/serviceinfo/v1/shipments-service', $request->getUri()->getPath());
+        self::assertSame('message-type=SO', $request->getUri()->getQuery());
+        self::assertSame('application/json', $request->getHeaderLine('Accept'));
+        self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
+    }
+
+    public function testSuccessfulResponse(): void
+    {
+        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
+        $result = $this->getServiceInfoTransaction($json)['result'];
+
+        self::assertSame('Message 1.', $result[0]->messageText);
+        self::assertSame('2026-01-01T21:00:00+00:00', $result[0]->fromDateTime->format(\DateTimeInterface::ATOM));
+        self::assertSame('2026-01-02T04:00:00+00:00', $result[0]->toDateTime->format(\DateTimeInterface::ATOM));
+    }
+
+    public function testSuccessfulResponseWithNoMessages(): void
+    {
+        $result = $this->getServiceInfoTransaction('[]')['result'];
+        self::assertSame([], $result);
+    }
+
+    public function testSuccessfulResponseWithMultipleMessages(): void
+    {
+        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
+        $result = $this->getServiceInfoTransaction($json)['result'];
+
+        self::assertCount(2, $result);
+        self::assertSame('Message 1.', $result[0]->messageText);
+        self::assertSame('Message 2.', $result[1]->messageText);
+    }
+
+    #[DataProvider('getMissingOrEmptyFields')]
+    public function testMissingOrEmptyFields(string $json, string $expectedExceptionMessage): void
+    {
+        $this->expectException(CanadaPostException::class);
+        $this->expectExceptionMessage($expectedExceptionMessage);
+        $this->getServiceInfoTransaction($json)['result'];
+    }
+
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function getMissingOrEmptyFields(): iterable
+    {
+        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
+        yield 'Empty message text' => [JsonFixture::withEmptyField($json, 'messageText'), 'empty info message'];
+        yield 'Empty start date' => [JsonFixture::withEmptyField($json, 'fromDatetime'), 'empty start date and time'];
+        yield 'Empty end date' => [JsonFixture::withEmptyField($json, 'toDatetime'), 'empty end date and time'];
+        yield 'Missing message text' => [JsonFixture::withoutField($json, 'messageText'), 'empty info message'];
+        yield 'Missing start date' => [JsonFixture::withoutField($json, 'fromDatetime'), 'empty start date and time'];
+        yield 'Missing end date' => [JsonFixture::withoutField($json, 'toDatetime'), 'empty end date and time'];
+    }
+
+    public function testFailedResponse(): void
+    {
+        try {
+            $this->getServiceInfoTransaction(FixtureFile::load('DevPortal/error-gateway.json'), 401)['result'];
+            self::fail('Expected CanadaPostException exception to be thrown.');
+        } catch (CanadaPostException $e) {
+            self::assertSame(401, $e->httpStatusCode);
+            self::assertCount(1, $e->errors);
+            self::assertSame('Canada Post API request failed (401).', $e->getMessage());
+        }
+    }
+
+    private function serviceInfo(callable $handler): ServiceInfoClient
+    {
+        return new ServiceInfoClient(
+            new Transport('https://localhost', ['handler' => $handler]),
+        );
+    }
+
+    /**
+     * @return array{
+     *     request: RequestInterface,
+     *     response: ResponseInterface|null,
+     *     error: mixed,
+     *     options: array<string, mixed>,
+     *     result: list<InfoMessage>,
+     * }
+     */
+    private function getServiceInfoTransaction(string $json, int $statusCode = 200): array
+    {
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [
+            new Response($statusCode, [], $json),
+        ]);
+
+        // Add key 'result' for response after it passed through send.
+        $response = $this->serviceInfo($handlerStack)->getServiceInfo();
+        $firstTransaction = $historyContainer[0] ?? throw new \LogicException('No request sent.');
+        $firstTransaction['result'] = $response;
+
+        return $firstTransaction;
+    }
+}

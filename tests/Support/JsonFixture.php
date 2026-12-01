@@ -14,11 +14,20 @@ class JsonFixture
     public static function withoutField(string $json, string $key): string
     {
         $data = self::load($json);
-        if (!array_key_exists($key, $data)) {
-            throw new \InvalidArgumentException(sprintf('Key %s does not exist.', $key));
+        if (array_is_list($data)) {
+            /** @var list<array<mixed>> $data */
+            foreach ($data as $index => $item) {
+                if (!array_key_exists($key, $item)) {
+                    throw new \InvalidArgumentException(sprintf('Key %s does not exist.', $key));
+                }
+                unset($data[$index][$key]);
+            }
+        } else {
+            if (!array_key_exists($key, $data)) {
+                throw new \InvalidArgumentException(sprintf('Key %s does not exist.', $key));
+            }
+            unset($data[$key]);
         }
-
-        unset($data[$key]);
 
         try {
             return json_encode($data, JSON_THROW_ON_ERROR);
@@ -30,11 +39,20 @@ class JsonFixture
     public static function withFieldEqualTo(string $json, string $key, mixed $replacement): string
     {
         $data = self::load($json);
-        if (!array_key_exists($key, $data)) {
-            throw new \InvalidArgumentException(sprintf('Key %s does not exist.', $key));
+        if (array_is_list($data)) {
+            /** @var list<array<mixed>> $data */
+            foreach ($data as $index => $item) {
+                if (!array_key_exists($key, $item)) {
+                    throw new \InvalidArgumentException(sprintf('Key %s does not exist.', $key));
+                }
+                $data[$index][$key] = $replacement;
+            }
+        } else {
+            if (!array_key_exists($key, $data)) {
+                throw new \InvalidArgumentException(sprintf('Key %s does not exist.', $key));
+            }
+            $data[$key] = $replacement;
         }
-
-        $data[$key] = $replacement;
 
         try {
             return json_encode($data, JSON_THROW_ON_ERROR);

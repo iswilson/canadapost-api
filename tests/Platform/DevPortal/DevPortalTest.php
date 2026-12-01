@@ -8,6 +8,7 @@ use GuzzleHttp\Psr7\Response;
 use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Platform\DevPortal\DevPortal;
+use iswilson\CanadaPost\Tests\Support\Doubles\SpyLogger;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
 use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
@@ -154,6 +155,39 @@ final class DevPortalTest extends TestCase
         } catch (CanadaPostException $e) {
             self::assertSame(401, $e->httpStatusCode);
             self::assertSame('Canada Post API request failed (test).', $e->getMessage());
+        }
+    }
+    // endregion
+
+    // region Tests for ::serviceInfo()
+    public function testRequestUsesAccessToken(): void
+    {
+        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
+
+        (new DevPortal(TestValues::ACCESS_TOKEN, '123456789', null, handler: $handlerStack))
+            ->serviceInfo()
+            ->getServiceInfo();
+
+        $request = $historyContainer[0]['request'];
+        self::assertSame('Bearer ' . TestValues::ACCESS_TOKEN, $request->getHeaderLine('Authorization'));
+    }
+
+    public function testAccessTokenIsNotLogged(): void
+    {
+        $spyLogger = new SpyLogger();
+        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
+
+        (new DevPortal(TestValues::ACCESS_TOKEN, '123456789', null, logger: $spyLogger, handler: $handlerStack))
+            ->serviceInfo()
+            ->getServiceInfo();
+
+        self::assertCount(2, $spyLogger->records());
+        foreach ($spyLogger->records() as $record) {
+            self::assertStringNotContainsString(TestValues::ACCESS_TOKEN, $record->message);
         }
     }
     // endregion

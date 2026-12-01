@@ -7,6 +7,7 @@ namespace iswilson\CanadaPost\Platform\DevPortal;
 use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Platform\Transport;
+use iswilson\CanadaPost\ServiceInfo\ServiceInfoClientInterface;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -117,5 +118,13 @@ final readonly class DevPortal
         ]));
 
         return AccessToken::fromResponse($response, new \DateTimeImmutable());
+    }
+
+    /**
+     * Service Information endpoint.
+     */
+    public function serviceInfo(): ServiceInfoClientInterface
+    {
+        return new ServiceInfoClient($this->transport);
     }
 }
