@@ -31,7 +31,7 @@ final class AccessTokenTest extends TestCase
 
     public function testLowercaseTokenType(): void
     {
-        $json = JsonFixture::withFieldEqualTo(FixtureFile::load('DevPortal/oauth2-token.json'), 'token_type', 'bearer');
+        $json = JsonFixture::withFieldEqualTo(FixtureFile::load('DevPortal/oauth2-token.json'), 'bearer', 'token_type');
         $now = new \DateTimeImmutable();
         $token = AccessToken::fromResponse(new Response(body: $json), $now);
         self::assertEquals(new AccessToken(TestValues::ACCESS_TOKEN, $now->add(new \DateInterval('PT3600S'))), $token);
@@ -52,11 +52,11 @@ final class AccessTokenTest extends TestCase
     {
         $json = FixtureFile::load('DevPortal/oauth2-token.json');
         yield 'Missing token type' => [JsonFixture::withoutField($json, 'token_type'), 'unsupported token type'];
-        yield 'Invalid token type' => [JsonFixture::withFieldEqualTo($json, 'token_type', 'test'), 'unsupported token type'];
+        yield 'Invalid token type' => [JsonFixture::withFieldEqualTo($json, 'test', 'token_type'), 'unsupported token type'];
         yield 'Missing access token' => [JsonFixture::withoutField($json, 'access_token'), 'required structure is missing'];
-        yield 'Empty access token' => [JsonFixture::withFieldEqualTo($json, 'access_token', ''), 'empty token.'];
+        yield 'Empty access token' => [JsonFixture::withFieldEqualTo($json, '', 'access_token'), 'empty token.'];
         yield 'Missing expires in' => [JsonFixture::withoutField($json, 'expires_in'), 'empty token expiration'];
-        yield 'Empty expires in' => [JsonFixture::withFieldEqualTo($json, 'expires_in', ''), 'empty token expiration'];
+        yield 'Empty expires in' => [JsonFixture::withFieldEqualTo($json, '', 'expires_in'), 'empty token expiration'];
     }
     // endregion
 

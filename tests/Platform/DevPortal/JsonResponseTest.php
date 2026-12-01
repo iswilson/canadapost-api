@@ -238,7 +238,7 @@ final class JsonResponseTest extends TestCase
     #[DataProvider('getValidExtractTextValues')]
     public function testExtractWithValidValue(mixed $value, ?string $expectedValue): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'serviceName', $value);
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'serviceName');
         $text = JsonResponse::extractText(JsonFixture::load($json), 'serviceName');
         self::assertSame($expectedValue, $text);
     }
@@ -256,7 +256,7 @@ final class JsonResponseTest extends TestCase
     #[DataProvider('getInvalidExtractTextValues')]
     public function testExtractTextWithInvalidValue(mixed $value): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'serviceName', $value);
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'serviceName');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid text value');
         JsonResponse::extractText(JsonFixture::load($json), 'serviceName');
@@ -291,7 +291,7 @@ final class JsonResponseTest extends TestCase
     #[DataProvider('getValidExtractTextOrEmptyValues')]
     public function testExtractOrEmptyWithValidValue(mixed $value, ?string $expectedValue): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'serviceName', $value);
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'serviceName');
         $text = JsonResponse::extractTextOrEmpty(JsonFixture::load($json), 'serviceName');
         self::assertSame($expectedValue, $text);
     }
@@ -317,7 +317,7 @@ final class JsonResponseTest extends TestCase
     #[DataProvider('getInvalidExtractTextOrEmptyValues')]
     public function testExtractTextOrEmptyWithInvalidValue(mixed $value): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'serviceName', $value);
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'serviceName');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid text value');
         JsonResponse::extractTextOrEmpty(JsonFixture::load($json), 'serviceName');
@@ -338,7 +338,7 @@ final class JsonResponseTest extends TestCase
     #[DataProvider('getValidExtractIntValues')]
     public function testExtractIntWithValidValue(mixed $value, int $expectedValue): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'pin', $value);
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'pin');
         $int = JsonResponse::extractInt(JsonFixture::load($json), 'pin');
         self::assertSame($expectedValue, $int);
     }
@@ -355,7 +355,7 @@ final class JsonResponseTest extends TestCase
     #[DataProvider('getInvalidExtractIntValues')]
     public function testExtractIntWithInvalidValue(mixed $value): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'pin', $value);
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'pin');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid number');
         JsonResponse::extractInt(JsonFixture::load($json), 'pin');
@@ -408,7 +408,7 @@ final class JsonResponseTest extends TestCase
 
     public function testExtractDateTimeWithMalformedDate(): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'mailedOnDate', 'not a date');
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'not a date', 'mailedOnDate');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('malformed date');
         JsonResponse::extractDateTime(JsonFixture::load($json), 'mailedOnDate');
@@ -416,7 +416,7 @@ final class JsonResponseTest extends TestCase
 
     public function testExtractDateTimeWithInvalidDate(): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'mailedOnDate', '2026-02-30');
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, '2026-02-30', 'mailedOnDate');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid date');
         JsonResponse::extractDateTime(JsonFixture::load($json), 'mailedOnDate');
@@ -424,7 +424,7 @@ final class JsonResponseTest extends TestCase
 
     public function testExtractDateTimeWithInvalidDateTime(): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'mailedOnDate', '2026-02-01:999999');
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, '2026-02-01:999999', 'mailedOnDate');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid date');
         JsonResponse::extractDateTime(JsonFixture::load($json), 'mailedOnDate', '!Y-m-d:His');
@@ -435,7 +435,7 @@ final class JsonResponseTest extends TestCase
     #[DataProvider('getValidIsoDateTimes')]
     public function testIsoDateTimeWithValidIsoDateTime(string $dateTime, \DateTimeImmutable $expectedDateTime): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'eventDateTime', $dateTime);
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $dateTime, 'eventDateTime');
         $result = JsonResponse::extractIsoDateTime(JsonFixture::load($json), 'eventDateTime');
         self::assertInstanceOf(\DateTimeImmutable::class, $result);
         self::assertSame($expectedDateTime->format(\DateTimeInterface::ATOM), $result->format(\DateTimeInterface::ATOM));
@@ -471,7 +471,7 @@ final class JsonResponseTest extends TestCase
 
     public function testExtractIsoDateTimeWithMalformedDate(): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'eventDateTime', 'not a date');
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'not a date', 'eventDateTime');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('malformed date');
         JsonResponse::extractIsoDateTime(JsonFixture::load($json), 'eventDateTime');
@@ -479,7 +479,7 @@ final class JsonResponseTest extends TestCase
 
     public function testExtractIsoDateTimeWithInvalidIsoDateTime(): void
     {
-        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, 'eventDateTime', '2026-02-30T20:00:00+05:00');
+        $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, '2026-02-30T20:00:00+05:00', 'eventDateTime');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid date');
         JsonResponse::extractIsoDateTime(JsonFixture::load($json), 'eventDateTime');

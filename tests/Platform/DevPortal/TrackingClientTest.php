@@ -170,7 +170,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], JsonFixture::withoutField($json, 'pin')),
+            new Response(200, [], JsonFixture::withoutField($json, 0, 'pin')),
         ]);
 
         $this->expectException(CanadaPostException::class);
@@ -184,7 +184,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], JsonFixture::withEmptyField($json, 'pin')),
+            new Response(200, [], JsonFixture::withEmptyField($json, 0, 'pin')),
         ]);
 
         $this->expectException(CanadaPostException::class);
@@ -270,7 +270,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], JsonFixture::withFieldEqualTo($json, 'deliveryOptionCompletedInd', '3')),
+            new Response(200, [], JsonFixture::withFieldEqualTo($json, '3', 0, 'deliveryOptionCompletedInd')),
         ]);
 
         $pinSummary = $this->tracking($handlerStack)->getSummary('1234567890123456');

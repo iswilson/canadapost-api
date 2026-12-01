@@ -78,12 +78,12 @@ final class ServiceInfoClientTest extends TestCase
     public static function getMissingOrEmptyFields(): iterable
     {
         $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
-        yield 'Empty message text' => [JsonFixture::withEmptyField($json, 'messageText'), 'empty info message'];
-        yield 'Empty start date' => [JsonFixture::withEmptyField($json, 'fromDatetime'), 'empty start date and time'];
-        yield 'Empty end date' => [JsonFixture::withEmptyField($json, 'toDatetime'), 'empty end date and time'];
-        yield 'Missing message text' => [JsonFixture::withoutField($json, 'messageText'), 'empty info message'];
-        yield 'Missing start date' => [JsonFixture::withoutField($json, 'fromDatetime'), 'empty start date and time'];
-        yield 'Missing end date' => [JsonFixture::withoutField($json, 'toDatetime'), 'empty end date and time'];
+        yield 'Empty message text' => [JsonFixture::withEmptyField($json, 0, 'messageText'), 'empty info message'];
+        yield 'Empty start date' => [JsonFixture::withEmptyField($json, 0, 'fromDatetime'), 'empty start date and time'];
+        yield 'Empty end date' => [JsonFixture::withEmptyField($json, 0, 'toDatetime'), 'empty end date and time'];
+        yield 'Missing message text' => [JsonFixture::withoutField($json, 0, 'messageText'), 'empty info message'];
+        yield 'Missing start date' => [JsonFixture::withoutField($json, 0, 'fromDatetime'), 'empty start date and time'];
+        yield 'Missing end date' => [JsonFixture::withoutField($json, 0, 'toDatetime'), 'empty end date and time'];
     }
 
     public function testFailedResponse(): void
