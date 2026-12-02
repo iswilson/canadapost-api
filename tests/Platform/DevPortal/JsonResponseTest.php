@@ -33,6 +33,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = FixtureFile::load('DevPortal/oauth2-token.json');
         $item = JsonResponse::toItem(new Response(body: $json), 'access_token');
+
         self::assertSame(TestValues::ACCESS_TOKEN, $item['access_token']);
     }
 
@@ -58,16 +59,15 @@ final class JsonResponseTest extends TestCase
     {
         $json = FixtureFile::load('DevPortal/rating-v1-prices.json');
         $items = JsonResponse::toItems(new Response(body: $json), 'serviceCode');
+
         self::assertCount(2, $items);
         self::assertSame('DOM.EP', $items[0]['serviceCode']);
     }
 
     public function testToItemsWithValidEmptyResponse(): void
     {
-        $json = <<<'JSON'
-            []
-        JSON;
-        $items = JsonResponse::toItems(new Response(body: $json), 'serviceCode');
+        $items = JsonResponse::toItems(new Response(body: '[]'), 'serviceCode');
+
         self::assertCount(0, $items);
     }
 
@@ -80,6 +80,7 @@ final class JsonResponseTest extends TestCase
                 { "name": "TEST3", "description": "Test item 3" }
             ]
         JSON;
+
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('structure is missing');
         JsonResponse::toItems(new Response(body: $json), 'name');
@@ -93,7 +94,9 @@ final class JsonResponseTest extends TestCase
                 "description": "Test item 1"
             }
         JSON;
+
         $items = JsonResponse::toItems(new Response(body: $json), 'name');
+
         self::assertCount(1, $items);
         self::assertSame('TEST1', $items[0]['name']);
     }
@@ -102,17 +105,17 @@ final class JsonResponseTest extends TestCase
     {
         $json = <<<'JSON'
             {
-
                 "description": "Test item 1"
             }
         JSON;
+
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('structure is missing');
         JsonResponse::toItems(new Response(body: $json), 'name');
     }
     // endregion
 
-    // region Tests for ::toArray() via ::toItem
+    // region Tests for ::toArray() via ::toItem()
     public function testToArrayWithEmptyResponse(): void
     {
         try {
@@ -128,10 +131,7 @@ final class JsonResponseTest extends TestCase
     public function testToArrayWithInvalidJsonResponse(string $json): void
     {
         try {
-            JsonResponse::toItem(new Response(
-                400,
-                body: $json,
-            ), 'test');
+            JsonResponse::toItem(new Response(400, body: $json), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(400, $e->httpStatusCode);
@@ -160,11 +160,9 @@ final class JsonResponseTest extends TestCase
 
     public function testToArrayWithNonSuccessHttpCodeResponse(): void
     {
+        $json = FixtureFile::load('DevPortal/oauth2-token.json');
         try {
-            JsonResponse::toItem(new Response(
-                202,
-                body: FixtureFile::load('DevPortal/oauth2-token.json'),
-            ), 'access_token');
+            JsonResponse::toItem(new Response(202, body: $json), 'access_token');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(202, $e->httpStatusCode);
@@ -176,11 +174,9 @@ final class JsonResponseTest extends TestCase
     // region Tests for ::parseErrorMessages() via ::toItem()
     public function testMultipleErrorMessages(): void
     {
+        $json = FixtureFile::load('DevPortal/error-validation.json');
         try {
-            JsonResponse::toItem(new Response(
-                400,
-                body: FixtureFile::load('DevPortal/error-validation.json'),
-            ), 'test');
+            JsonResponse::toItem(new Response(400, body: $json), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(400, $e->httpStatusCode);
@@ -194,11 +190,9 @@ final class JsonResponseTest extends TestCase
 
     public function testGatewayErrorMessage(): void
     {
+        $json = FixtureFile::load('DevPortal/error-gateway.json');
         try {
-            JsonResponse::toItem(new Response(
-                401,
-                body: FixtureFile::load('DevPortal/error-gateway.json'),
-            ), 'test');
+            JsonResponse::toItem(new Response(401, body: $json), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(401, $e->httpStatusCode);
@@ -210,11 +204,9 @@ final class JsonResponseTest extends TestCase
 
     public function testOauthErrorMessage(): void
     {
+        $json = FixtureFile::load('DevPortal/error-oauth.json');
         try {
-            JsonResponse::toItem(new Response(
-                401,
-                body: FixtureFile::load('DevPortal/error-oauth.json'),
-            ), 'test');
+            JsonResponse::toItem(new Response(401, body: $json), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(401, $e->httpStatusCode);
@@ -226,17 +218,16 @@ final class JsonResponseTest extends TestCase
 
     public function testEmptyErrorMessages(): void
     {
+        $json = <<<'JSON'
+            {
+                "title": "Validation failed",
+                "detail": "Errors occurred while processing the request.",
+                "errors": []
+            }
+        JSON;
+
         try {
-            JsonResponse::toItem(new Response(
-                400,
-                body: <<<'JSON'
-                    {
-                        "title": "Validation failed",
-                        "detail": "Errors occurred while processing the request.",
-                        "errors": []
-                    }
-                JSON,
-            ), 'test');
+            JsonResponse::toItem(new Response(400, body: $json), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertCount(0, $e->errors);
@@ -248,6 +239,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = FixtureFile::load('DevPortal/rating-v1-prices.json');
         $errors = JsonResponse::parseErrorMessages(JsonFixture::load($json));
+
         self::assertCount(0, $errors);
     }
     // endregion
@@ -258,6 +250,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'serviceName');
         $text = JsonResponse::extractText(JsonFixture::load($json), 'serviceName');
+
         self::assertSame($expectedValue, $text);
     }
 
@@ -294,6 +287,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withEmptyField(self::TEST_JSON, 'serviceName');
         $text = JsonResponse::extractText(JsonFixture::load($json), 'serviceName');
+
         self::assertNull($text);
     }
 
@@ -301,6 +295,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withoutField(self::TEST_JSON, 'serviceName');
         $text = JsonResponse::extractText(JsonFixture::load($json), 'serviceName');
+
         self::assertNull($text);
     }
     // endregion
@@ -311,6 +306,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'pin');
         $int = JsonResponse::extractInt(JsonFixture::load($json), 'pin');
+
         self::assertSame($expectedValue, $int);
     }
 
@@ -345,6 +341,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withEmptyField(self::TEST_JSON, 'pin');
         $int = JsonResponse::extractInt(JsonFixture::load($json), 'pin');
+
         self::assertNull($int);
     }
 
@@ -352,6 +349,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withoutField(self::TEST_JSON, 'pin');
         $int = JsonResponse::extractInt(JsonFixture::load($json), 'pin');
+
         self::assertNull($int);
     }
     // endregion
@@ -362,6 +360,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'pin');
         $number = JsonResponse::extractNumber(JsonFixture::load($json), 'pin');
+
         self::assertSame($expectedValue, $number);
     }
 
@@ -406,6 +405,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withoutField(self::TEST_JSON, 'pin');
         $number = JsonResponse::extractNumber(JsonFixture::load($json), 'pin');
+
         self::assertNull($number);
     }
     // endregion
@@ -416,6 +416,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $dateTime, 'eventDateTime');
         $result = JsonResponse::extractDateTime(JsonFixture::load($json), 'eventDateTime');
+
         self::assertInstanceOf(\DateTimeImmutable::class, $result);
         self::assertSame(
             $expectedDateTime->format(\DateTimeInterface::ATOM),
@@ -470,6 +471,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withEmptyField(self::TEST_JSON, 'eventDateTime');
         $dateTime = JsonResponse::extractDateTime(JsonFixture::load($json), 'eventDateTime');
+
         self::assertNull($dateTime);
     }
 
@@ -477,6 +479,7 @@ final class JsonResponseTest extends TestCase
     {
         $json = JsonFixture::withoutField(self::TEST_JSON, 'eventDateTime');
         $dateTime = JsonResponse::extractDateTime(JsonFixture::load($json), 'eventDateTime');
+
         self::assertNull($dateTime);
     }
 

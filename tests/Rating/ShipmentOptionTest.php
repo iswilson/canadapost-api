@@ -15,10 +15,12 @@ use PHPUnit\Framework\TestCase;
 #[Group('Rating')]
 final class ShipmentOptionTest extends TestCase
 {
+    // region Tests for ::__construct()
     #[DataProvider('getValidCodes')]
     public function testValidCodes(string $code, string $expectedCode): void
     {
         $shipmentOption = new ShipmentOption($code);
+
         self::assertSame($expectedCode, $shipmentOption->code);
     }
 
@@ -81,10 +83,12 @@ final class ShipmentOptionTest extends TestCase
     public function testMinMaxAmounts(): void
     {
         $shipmentOption = new ShipmentOption('COV', 1);
+
         self::assertSame('COV', $shipmentOption->code);
         self::assertSame(1, $shipmentOption->amountCents);
 
         $shipmentOption = new ShipmentOption('COV', 99999999);
+
         self::assertSame('COV', $shipmentOption->code);
         self::assertSame(99999999, $shipmentOption->amountCents);
     }
@@ -106,7 +110,9 @@ final class ShipmentOptionTest extends TestCase
         yield 'Negative' => [-1];
         yield 'Over maximum' => [100000000];
     }
+    // endregion
 
+    // region Tests for ::unique()
     public function testDedupeWithDuplicates(): void
     {
         $codes = ShipmentOption::unique([
@@ -115,6 +121,7 @@ final class ShipmentOptionTest extends TestCase
             new ShipmentOption('SO'),
             new ShipmentOption('so'),
         ]);
+
         self::assertCount(2, $codes);
         self::assertEquals(new ShipmentOption('COV', 100), $codes[0]);
         self::assertEquals(new ShipmentOption('SO'), $codes[1]);
@@ -129,4 +136,5 @@ final class ShipmentOptionTest extends TestCase
             new ShipmentOption('COV', 200),
         ]);
     }
+    // endregion
 }

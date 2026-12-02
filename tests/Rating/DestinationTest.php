@@ -15,10 +15,12 @@ use PHPUnit\Framework\TestCase;
 #[Group('Rating')]
 final class DestinationTest extends TestCase
 {
+    // region Tests for ::normalizeCountryCode()
     #[DataProvider('getValidCountryCodes')]
     public function testValidCountryCodes(string $countryCode, string $expectedCountryCode): void
     {
         $destination = new Destination($countryCode);
+
         self::assertSame($expectedCountryCode, $destination->countryCode);
     }
 
@@ -49,11 +51,14 @@ final class DestinationTest extends TestCase
         yield 'Too long' => ['CAN'];
         yield 'Too short' => ['C'];
     }
+    // endregion
 
+    // region Tests for ::normalizeCanadianPostalCode()
     #[DataProvider('getValidCanadianPostalCodes')]
     public function testValidCanadianPostalCodes(string $postalCode, string $expectedPostalCode): void
     {
         $destination = new Destination('CA', $postalCode);
+
         self::assertSame($expectedPostalCode, $destination->postalCode);
     }
 
@@ -89,10 +94,24 @@ final class DestinationTest extends TestCase
         yield 'Wrong pattern' => ['HH00H0'];
     }
 
+    public function testValidNormalizeCanadianPostalCode(): void
+    {
+        self::assertSame('H0H0H0', Destination::normalizeCanadianPostalCode(' H0H-0H0'));
+    }
+
+    public function testInvalidNormalizeCanadianPostalCode(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        Destination::normalizeCanadianPostalCode('12345');
+    }
+    // endregion
+
+    // region Tests for ::normalizeZipCode()
     #[DataProvider('getValidZipCodes')]
     public function testValidZipCodes(string $zipCode, string $expectedZipCode): void
     {
         $destination = new Destination('US', $zipCode);
+
         self::assertSame($expectedZipCode, $destination->postalCode);
     }
 
@@ -126,11 +145,14 @@ final class DestinationTest extends TestCase
         yield 'Too short' => ['1234'];
         yield '5+4 too short' => ['12345-678'];
     }
+    // endregion
 
+    // region Tests for ::normalizeInternationalPostalCode()
     #[DataProvider('getValidInternationalPostalCodes')]
     public function testValidInternationalPostalCodes(?string $postalCode, ?string $expectedPostalCode): void
     {
         $destination = new Destination('AQ', $postalCode);
+
         self::assertSame($expectedPostalCode, $destination->postalCode);
     }
 
@@ -147,15 +169,5 @@ final class DestinationTest extends TestCase
         yield 'Separator untouched' => ['A1B2-C3D4', 'A1B2-C3D4'];
         yield 'Whitespace' => ['     ', null];
     }
-
-    public function testValidNormalizeCanadianPostalCode(): void
-    {
-        self::assertSame('H0H0H0', Destination::normalizeCanadianPostalCode(' H0H-0H0'));
-    }
-
-    public function testInvalidNormalizeCanadianPostalCode(): void
-    {
-        $this->expectException(InvalidArgumentException::class);
-        Destination::normalizeCanadianPostalCode('12345');
-    }
+    // endregion
 }

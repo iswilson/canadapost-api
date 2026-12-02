@@ -306,7 +306,12 @@ final readonly class RatingClient implements RatingClientInterface
             throw new InvalidArgumentException(sprintf('Value must not be negative, got: %d.', $value));
         }
         if ($decimalPlaces < 1) {
-            throw new InvalidArgumentException(sprintf('Decimal places must be greater than 0, got: %d.', $decimalPlaces));
+            throw new InvalidArgumentException(
+                sprintf(
+                    'Decimal places must be greater than 0, got: %d.',
+                    $decimalPlaces,
+                ),
+            );
         }
 
         // Pad with zeroes until longer than decimal places.

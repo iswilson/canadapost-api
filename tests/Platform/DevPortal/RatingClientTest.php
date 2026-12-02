@@ -34,9 +34,7 @@ final class RatingClientTest extends TestCase
     // region Tests for ::getRates()
     public function testRequest(): void
     {
-        $request = $this->getRatesTransaction(
-            FixtureFile::load('DevPortal/rating-v1-prices.json'),
-        )['request'];
+        $request = $this->getRatesTransaction()['request'];
 
         self::assertSame('POST', $request->getMethod());
         self::assertStringEndsWith('/rating/v1/prices', $request->getUri()->getPath());
@@ -46,41 +44,33 @@ final class RatingClientTest extends TestCase
     }
     // endregion
 
-    // region Tests for ::buildRequestJson()
+    // region Tests for ::buildRequestJson() via ::getRates()
     public function testServiceCodesAreNormalizedAndDeduplicated(): void
     {
-        $requestBody = (string) $this->getRatesTransaction(
-            FixtureFile::load('DevPortal/rating-v1-prices.json'),
-            serviceCodes: [
-                'dom.ep',
-                'DOM.eP',
-                'DOM.XP',
-                '  dom.xp   ',
-            ],
-        )['request']->getBody();
+        $requestBody = (string) $this->getRatesTransaction(serviceCodes: [
+            'dom.ep',
+            'DOM.eP',
+            'DOM.XP',
+            '  dom.xp   ',
+        ])['request']->getBody();
 
         self::assertStringContainsString('"services":["DOM.EP","DOM.XP"]', $requestBody);
     }
 
     public function testOptionCodesAreNormalizedAndDeduplicated(): void
     {
-        $requestBody = (string) $this->getRatesTransaction(
-            FixtureFile::load('DevPortal/rating-v1-prices.json'),
-            shipmentOptions: [
-                new ShipmentOption('  so   '),
-                new ShipmentOption('PA21'),
-                new ShipmentOption('SO'),
-            ],
-        )['request']->getBody();
+        $requestBody = (string) $this->getRatesTransaction(shipmentOptions: [
+            new ShipmentOption('  so   '),
+            new ShipmentOption('PA21'),
+            new ShipmentOption('SO'),
+        ])['request']->getBody();
 
         self::assertStringContainsString('"options":[{"optionCode":"SO"},{"optionCode":"PA21"}]', $requestBody);
     }
 
-    // @todo Check if I throw if there are two identical options with different amounts.
     public function testOptionCodesIncludeAmount(): void
     {
         $requestBody = (string) $this->getRatesTransaction(
-            FixtureFile::load('DevPortal/rating-v1-prices.json'),
             shipmentOptions: [new ShipmentOption('COD', 100)],
         )['request']->getBody();
 
@@ -96,9 +86,9 @@ final class RatingClientTest extends TestCase
         string $expectedJson,
     ): void {
         $requestBody = (string) $this->getRatesTransaction(
-            FixtureFile::load('DevPortal/rating-v1-prices.json'),
             parcel: new Parcel($weightGrams, $lengthMm, $widthMm, $heightMm),
         )['request']->getBody();
+
         self::assertStringContainsString($expectedJson, $requestBody);
     }
 
@@ -123,9 +113,9 @@ final class RatingClientTest extends TestCase
     public function testSendsToDestination(Destination $destination, string $expectedJson): void
     {
         $requestBody = (string) $this->getRatesTransaction(
-            FixtureFile::load('DevPortal/rating-v1-prices.json'),
             destination: $destination,
         )['request']->getBody();
+
         self::assertStringContainsString($expectedJson, $requestBody);
     }
 
@@ -155,37 +145,34 @@ final class RatingClientTest extends TestCase
     public function testOriginPostalCodeIsNormalized(): void
     {
         $requestBody = (string) $this->getRatesTransaction(
-            FixtureFile::load('DevPortal/rating-v1-prices.json'),
-            destination: new Destination('CA', 'H0H0H0'),
+            originPostalCode: ' h0h-0h0 ',
         )['request']->getBody();
+
         self::assertStringContainsString('"originPostalCode":"H0H0H0"', $requestBody);
     }
 
     public function testSendsExpectedMailingDate(): void
     {
         $requestBody = (string) $this->getRatesTransaction(
-            FixtureFile::load('DevPortal/rating-v1-prices.json'),
             expectedMailingDate: new \DateTimeImmutable('2026-12-01', new \DateTimeZone('UTC')),
         )['request']->getBody();
+
         self::assertStringContainsString('"expectedMailingDate":"2026-12-01"', $requestBody);
     }
 
     public function testOmitExpectedMailingDateIfNotProvided(): void
     {
-        $requestBody = (string) $this->getRatesTransaction(
-            FixtureFile::load('DevPortal/rating-v1-prices.json'),
-        )['request']->getBody();
+        $requestBody = (string) $this->getRatesTransaction()['request']->getBody();
+
         self::assertStringNotContainsString('"expectedMailingDate"', $requestBody);
     }
     // endregion
 
-    // region Tests for ::parsePriceQuotes()
-    /**
-     * Test successful rating response.
-     */
+    // region Tests for ::parsePriceQuotes() via ::getRates()
     public function testValidRatingResponse(): void
     {
-        $result = $this->getRatesTransaction(FixtureFile::load('DevPortal/rating-v1-prices.json'))['result'];
+        $result = $this->getRatesTransaction()['result'];
+
         self::assertEquals([
             new PriceQuote(
                 'DOM.EP',
@@ -209,6 +196,7 @@ final class RatingClientTest extends TestCase
     public function testEmptyPriceQuotes(): void
     {
         $result = $this->getRatesTransaction('[]')['result'];
+
         self::assertSame([], $result);
     }
 
@@ -262,6 +250,7 @@ final class RatingClientTest extends TestCase
         mixed $expectedValue,
     ): void {
         $result = $this->getRatesTransaction($json)['result'];
+
         // @phpstan-ignore property.dynamicName
         self::assertSame($expectedValue, $result[0]->$propertyName);
     }
@@ -398,6 +387,9 @@ final class RatingClientTest extends TestCase
     }
     // endregion
 
+    /**
+     * Build DevPortal rating client with defaults.
+     */
     private function rating(callable $handler): RatingClient
     {
         return new RatingClient(
@@ -421,7 +413,7 @@ final class RatingClientTest extends TestCase
      * }
      */
     private function getRatesTransaction(
-        string $json,
+        ?string $json = null,
         int $statusCode = 200,
         string $originPostalCode = 'H0H0H0',
         Destination $destination = new Destination('CA', 'H0H0H0'),
@@ -430,6 +422,10 @@ final class RatingClientTest extends TestCase
         array $serviceCodes = [],
         ?\DateTimeImmutable $expectedMailingDate = null,
     ): array {
+        if ($json === null) {
+            $json = FixtureFile::load('DevPortal/rating-v1-prices.json');
+        }
+
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
             new Response($statusCode, [], $json),

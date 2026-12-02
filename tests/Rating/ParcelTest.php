@@ -15,10 +15,12 @@ use PHPUnit\Framework\TestCase;
 #[Group('Rating')]
 final class ParcelTest extends TestCase
 {
+    // region Tests for ::__construct()
     #[DataProvider('getValidParcelWeights')]
     public function testValidParcelWeights(int $weightGrams, int $expectedWeightGrams): void
     {
         $parcel = new Parcel($weightGrams);
+
         self::assertSame($expectedWeightGrams, $parcel->weightGrams);
     }
 
@@ -52,16 +54,11 @@ final class ParcelTest extends TestCase
     public function testDimensionsAreOptional(): void
     {
         $parcel = new Parcel(1);
+
         self::assertNull($parcel->lengthMm);
         self::assertNull($parcel->widthMm);
         self::assertNull($parcel->heightMm);
         self::assertFalse($parcel->hasDimensions());
-    }
-
-    public function testHasDimensions(): void
-    {
-        $parcel = new Parcel(1, 1, 1, 1);
-        self::assertTrue($parcel->hasDimensions());
     }
 
     #[DataProvider('getValidParcelDimensions')]
@@ -74,6 +71,7 @@ final class ParcelTest extends TestCase
         int $expectedHeightMm,
     ): void {
         $parcel = new Parcel(1, $lengthMm, $widthMm, $heightMm);
+
         self::assertSame($expectedLengthMm, $parcel->lengthMm);
         self::assertSame($expectedWidthMm, $parcel->widthMm);
         self::assertSame($expectedHeightMm, $parcel->heightMm);
@@ -148,6 +146,7 @@ final class ParcelTest extends TestCase
         int $expectedHeightMm,
     ): void {
         $parcel = new Parcel(1, $lengthMm, $widthMm, $heightMm);
+
         self::assertSame($expectedLengthMm, $parcel->lengthMm);
         self::assertSame($expectedWidthMm, $parcel->widthMm);
         self::assertSame($expectedHeightMm, $parcel->heightMm);
@@ -171,4 +170,21 @@ final class ParcelTest extends TestCase
         $this->expectExceptionMessage('missing: width, height');
         new Parcel(1, 3);
     }
+    // endregion
+
+    // region Tests for ::hasDimensions()
+    public function testHasDimensionsWithDimensions(): void
+    {
+        $parcel = new Parcel(1, 1, 1, 1);
+
+        self::assertTrue($parcel->hasDimensions());
+    }
+
+    public function testHasDimensionsWithoutDimensions(): void
+    {
+        $parcel = new Parcel(1);
+
+        self::assertFalse($parcel->hasDimensions());
+    }
+    // endregion
 }

@@ -15,11 +15,13 @@ use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use iswilson\CanadaPost\Tests\Support\XmlFixture;
 use iswilson\CanadaPost\Tracking\DeliveryOptionCompleted;
+use iswilson\CanadaPost\Tracking\PinSummary;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
 use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
 
 #[CoversClass(TrackingClient::class)]
 #[Group('DevProgram')]
@@ -28,14 +30,70 @@ final class TrackingClientTest extends TestCase
 {
     use HttpMockHandlerTrait;
 
-    #[DataProvider('getValidPins')]
-    public function testSummaryRequestWithValidPins(string $pin, string $expectedValue): void
+    // region Tests for ::getSummary()
+    public function testRequest(): void
     {
-        $request = $this->getTrackingSummaryRequest($pin);
-        self::assertSame(sprintf('/vis/track/pin/%s/summary', $expectedValue), $request->getUri()->getPath());
+        $request = $this->getSummaryTransaction()['request'];
+
+        self::assertSame('/vis/track/pin/ABCDEF1234567890/summary', $request->getUri()->getPath());
         self::assertSame('GET', $request->getMethod());
         self::assertSame('application/vnd.cpc.track-v2+xml', $request->getHeaderLine('Accept'));
         self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
+    }
+
+    public function testEmptySummary(): void
+    {
+        $xml = <<<'EOF'
+            <tracking-summary>
+            </tracking-summary>
+        EOF;
+
+        $this->expectException(CanadaPostException::class);
+        $this->expectExceptionMessage('empty tracking summary');
+        $this->getSummaryTransaction($xml);
+    }
+
+    public function testPinNotFoundError(): void
+    {
+        $xml = <<<'EOF'
+            <messages xmlns="http://www.canadapost.ca/ws/messages">
+                <message>
+                    <code>004</code>
+                    <description>No Pin History</description>
+                </message>
+            </messages>
+        EOF;
+
+        try {
+            $this->getSummaryTransaction($xml, 404);
+            self::fail('Expected NotFoundException exception to be thrown.');
+        } catch (NotFoundException $e) {
+            self::assertStringContainsString('no tracking history', $e->getMessage());
+            self::assertTrue($e->hasErrorCode('004'));
+            self::assertSame(404, $e->httpStatusCode);
+            self::assertInstanceOf(CanadaPostException::class, $e->getPrevious());
+        }
+    }
+
+    public function testOtherErrors(): void
+    {
+        try {
+            $this->getSummaryTransaction(FixtureFile::load('DevProgram/error-multiple.xml'));
+            self::fail('Expected CanadaPostException exception to be thrown.');
+        } catch (CanadaPostException $e) {
+            self::assertStringContainsString('request failed', $e->getMessage());
+            self::assertNotInstanceOf(NotFoundException::class, $e);
+        }
+    }
+    // endregion
+
+    // region Tests for ::normalizePin() via ::getSummary()
+    #[DataProvider('getValidPins')]
+    public function testSummaryRequestWithValidPins(string $pin, string $expectedValue): void
+    {
+        $request = $this->getSummaryTransaction(pin: $pin)['request'];
+
+        self::assertSame(sprintf('/vis/track/pin/%s/summary', $expectedValue), $request->getUri()->getPath());
     }
 
     /**
@@ -56,7 +114,7 @@ final class TrackingClientTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Invalid PIN');
-        $this->getTrackingSummaryRequest($pin);
+        $this->getSummaryTransaction(pin: $pin);
     }
 
     /**
@@ -73,17 +131,13 @@ final class TrackingClientTest extends TestCase
         yield 'Separated with spaces' => ['AB12 3456 7890'];
         yield 'Path traversal' => ['../../../test'];
     }
+    // endregion
 
+    // region Tests for ::parseTrackingSummary() via ::getSummary()
     public function testFullSummary(): void
     {
-        $xml = FixtureFile::load('DevProgram/get-tracking-summary.xml');
+        $pinSummary = $this->getSummaryTransaction()['result'];
 
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: $xml),
-        ]);
-
-        $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
         self::assertSame('ABCDEF1234567890', $pinSummary->pin);
         self::assertSame('H0H', $pinSummary->originPostalId);
         self::assertSame('K1A', $pinSummary->destinationPostalId);
@@ -98,18 +152,6 @@ final class TrackingClientTest extends TestCase
         self::assertSame('2026-12-24', $pinSummary->attemptedDate?->format('Y-m-d'));
         self::assertSame('DELIVERED', $pinSummary->eventType);
         self::assertSame('OTTAWA,ON', $pinSummary->eventLocation);
-    }
-
-    public function testPartialDateTimeBecomesMidnight(): void
-    {
-        $xml = FixtureFile::load('DevProgram/get-tracking-summary.xml');
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: XmlFixture::withElementText($xml, 'mailed-on-date', '2026-01-01')),
-        ]);
-
-        $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
-        self::assertSame('2026-01-01 00:00:00', $pinSummary->mailedOnDate?->format('Y-m-d H:i:s'));
     }
 
     public function testEmptySummaryFields(): void
@@ -135,12 +177,8 @@ final class TrackingClientTest extends TestCase
             </tracking-summary>
         EOF;
 
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: $xml),
-        ]);
+        $pinSummary = $this->getSummaryTransaction($xml)['result'];
 
-        $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
         self::assertSame('ABCDEF1234567890', $pinSummary->pin);
         self::assertNull($pinSummary->originPostalId);
         self::assertNull($pinSummary->destinationPostalId);
@@ -157,107 +195,44 @@ final class TrackingClientTest extends TestCase
         self::assertNull($pinSummary->eventLocation);
     }
 
-    public function testEmptySummary(): void
+    public function testPartialDateTimeBecomesMidnight(): void
     {
-        $xml = <<<'EOF'
-            <tracking-summary>
-            </tracking-summary>
-        EOF;
+        $xml = FixtureFile::load('DevProgram/get-tracking-summary.xml');
+        $xml = XmlFixture::withElementText($xml, 'mailed-on-date', '2026-01-01');
+        $pinSummary = $this->getSummaryTransaction($xml)['result'];
 
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: $xml),
-        ]);
-
-        $this->expectException(CanadaPostException::class);
-        $this->expectExceptionMessage('empty tracking summary');
-        $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
+        self::assertSame('2026-01-01 00:00:00', $pinSummary->mailedOnDate?->format('Y-m-d H:i:s'));
     }
 
     public function testMissingPin(): void
     {
-        $xml = FixtureFile::load('DevProgram/get-tracking-summary.xml');
-
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: XmlFixture::withoutElement($xml, 'pin')),
-        ]);
-
+        $xml = XmlFixture::withoutElement(FixtureFile::load('DevProgram/get-tracking-summary.xml'), 'pin');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('empty PIN');
-        $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
+        $this->getSummaryTransaction($xml);
     }
 
     public function testEmptyPin(): void
     {
-        $xml = FixtureFile::load('DevProgram/get-tracking-summary.xml');
-
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: XmlFixture::withEmptyElement($xml, 'pin')),
-        ]);
-
+        $xml = XmlFixture::withEmptyElement(FixtureFile::load('DevProgram/get-tracking-summary.xml'), 'pin');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('empty PIN');
-        $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
-    }
-
-    public function testPinNotFoundError(): void
-    {
-        $xml = <<<'EOF'
-            <messages xmlns="http://www.canadapost.ca/ws/messages">
-                <message>
-                    <code>004</code>
-                    <description>No Pin History</description>
-                </message>
-            </messages>
-        EOF;
-
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(404, body: $xml),
-        ]);
-
-        try {
-            $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
-            self::fail('Expected NotFoundException exception to be thrown.');
-        } catch (NotFoundException $e) {
-            self::assertStringContainsString('no tracking history', $e->getMessage());
-            self::assertTrue($e->hasErrorCode('004'));
-            self::assertSame(404, $e->httpStatusCode);
-            self::assertInstanceOf(CanadaPostException::class, $e->getPrevious());
-        }
-    }
-
-    public function testOtherErrors(): void
-    {
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(400, body: FixtureFile::load('DevProgram/error-multiple.xml')),
-        ]);
-
-        try {
-            $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
-            self::fail('Expected CanadaPostException exception to be thrown.');
-        } catch (CanadaPostException $e) {
-            self::assertStringContainsString('request failed', $e->getMessage());
-            self::assertNotInstanceOf(NotFoundException::class, $e);
-        }
+        $this->getSummaryTransaction($xml);
     }
 
     public function testInvalidDeliveryOptionCompletedValue(): void
     {
         $xml = FixtureFile::load('DevProgram/get-tracking-summary.xml');
+        $xml = XmlFixture::withElementText($xml, 'delivery-option-completed-ind', '3');
+        $pinSummary = $this->getSummaryTransaction($xml)['result'];
 
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: XmlFixture::withElementText($xml, 'delivery-option-completed-ind', '3')),
-        ]);
-
-        $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
         self::assertNull($pinSummary->deliveryOptionCompletedInd);
     }
+    // endregion
 
+    /**
+     * Build DevProgram Tracking client with defaults.
+     */
     private function tracking(callable $handler): TrackingClient
     {
         return new TrackingClient(
@@ -268,15 +243,36 @@ final class TrackingClientTest extends TestCase
         );
     }
 
-    private function getTrackingSummaryRequest(string $pin): RequestInterface
-    {
+    /**
+     * Run getSummary() with defaults and return full transaction with result.
+     *
+     * @return array{
+     *     request: RequestInterface,
+     *     response: ResponseInterface|null,
+     *     error: mixed,
+     *     options: array<string, mixed>,
+     *     result: PinSummary,
+     * }
+     */
+    private function getSummaryTransaction(
+        ?string $xml = null,
+        int $statusCode = 200,
+        string $pin = 'ABCDEF1234567890',
+    ): array {
+        if ($xml === null) {
+            $xml = FixtureFile::load('DevProgram/get-tracking-summary.xml');
+        }
+
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: FixtureFile::load('DevProgram/get-tracking-summary.xml')),
+            new Response($statusCode, body: $xml),
         ]);
 
-        $this->tracking($handlerStack)->getSummary($pin);
+        // Add key 'result' for response after it passed through send.
+        $result = $this->tracking($handlerStack)->getSummary($pin);
+        $firstTransaction = $historyContainer[0] ?? throw new \LogicException('No request sent.');
+        $firstTransaction['result'] = $result;
 
-        return $historyContainer[0]['request'];
+        return $firstTransaction;
     }
 }

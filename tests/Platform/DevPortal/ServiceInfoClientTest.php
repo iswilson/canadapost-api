@@ -26,10 +26,10 @@ final class ServiceInfoClientTest extends TestCase
 {
     use HttpMockHandlerTrait;
 
+    // region Tests for ::getServiceInfo()
     public function testRequest(): void
     {
-        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
-        $request = $this->getServiceInfoTransaction($json)['request'];
+        $request = $this->getServiceInfoTransaction()['request'];
 
         self::assertSame('GET', $request->getMethod());
         self::assertStringEndsWith('/serviceinfo/v1/shipments-service', $request->getUri()->getPath());
@@ -37,11 +37,12 @@ final class ServiceInfoClientTest extends TestCase
         self::assertSame('application/json', $request->getHeaderLine('Accept'));
         self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
     }
+    // endregion
 
+    // region Tests for ::parseInfoMessages() via ::getServiceInfo()
     public function testSuccessfulResponse(): void
     {
-        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
-        $result = $this->getServiceInfoTransaction($json)['result'];
+        $result = $this->getServiceInfoTransaction()['result'];
 
         self::assertSame('Message 1.', $result[0]->messageText);
         self::assertSame('2026-01-01T21:00:00+00:00', $result[0]->fromDateTime->format(\DateTimeInterface::ATOM));
@@ -51,13 +52,13 @@ final class ServiceInfoClientTest extends TestCase
     public function testSuccessfulResponseWithNoMessages(): void
     {
         $result = $this->getServiceInfoTransaction('[]')['result'];
+
         self::assertSame([], $result);
     }
 
     public function testSuccessfulResponseWithMultipleMessages(): void
     {
-        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
-        $result = $this->getServiceInfoTransaction($json)['result'];
+        $result = $this->getServiceInfoTransaction()['result'];
 
         self::assertCount(2, $result);
         self::assertSame('Message 1.', $result[0]->messageText);
@@ -79,17 +80,23 @@ final class ServiceInfoClientTest extends TestCase
     {
         $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
         yield 'Empty message text' => [JsonFixture::withEmptyField($json, 0, 'messageText'), 'empty info message'];
-        yield 'Empty start date' => [JsonFixture::withEmptyField($json, 0, 'fromDatetime'), 'empty start date and time'];
+        yield 'Empty start date' => [
+            JsonFixture::withEmptyField($json, 0, 'fromDatetime'),
+            'empty start date and time',
+        ];
         yield 'Empty end date' => [JsonFixture::withEmptyField($json, 0, 'toDatetime'), 'empty end date and time'];
         yield 'Missing message text' => [JsonFixture::withoutField($json, 0, 'messageText'), 'empty info message'];
-        yield 'Missing start date' => [JsonFixture::withoutField($json, 0, 'fromDatetime'), 'empty start date and time'];
+        yield 'Missing start date' => [
+            JsonFixture::withoutField($json, 0, 'fromDatetime'),
+            'empty start date and time',
+        ];
         yield 'Missing end date' => [JsonFixture::withoutField($json, 0, 'toDatetime'), 'empty end date and time'];
     }
 
     public function testFailedResponse(): void
     {
         try {
-            $this->getServiceInfoTransaction(FixtureFile::load('DevPortal/error-gateway.json'), 401)['result'];
+            $this->getServiceInfoTransaction(FixtureFile::load('DevPortal/error-gateway.json'), 401);
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(401, $e->httpStatusCode);
@@ -97,7 +104,11 @@ final class ServiceInfoClientTest extends TestCase
             self::assertSame('Canada Post API request failed (401).', $e->getMessage());
         }
     }
+    // endregion
 
+    /**
+     * Build DevPortal ServiceInfo client with defaults.
+     */
     private function serviceInfo(callable $handler): ServiceInfoClient
     {
         return new ServiceInfoClient(
@@ -106,6 +117,8 @@ final class ServiceInfoClientTest extends TestCase
     }
 
     /**
+     * Run getServiceInfo() with defaults and return full transaction + result.
+     *
      * @return array{
      *     request: RequestInterface,
      *     response: ResponseInterface|null,
@@ -114,17 +127,21 @@ final class ServiceInfoClientTest extends TestCase
      *     result: list<InfoMessage>,
      * }
      */
-    private function getServiceInfoTransaction(string $json, int $statusCode = 200): array
+    private function getServiceInfoTransaction(?string $json = null, int $statusCode = 200): array
     {
+        if ($json === null) {
+            $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
+        }
+
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response($statusCode, [], $json),
+            new Response($statusCode, body: $json),
         ]);
 
         // Add key 'result' for response after it passed through send.
-        $response = $this->serviceInfo($handlerStack)->getServiceInfo();
+        $result = $this->serviceInfo($handlerStack)->getServiceInfo();
         $firstTransaction = $historyContainer[0] ?? throw new \LogicException('No request sent.');
-        $firstTransaction['result'] = $response;
+        $firstTransaction['result'] = $result;
 
         return $firstTransaction;
     }

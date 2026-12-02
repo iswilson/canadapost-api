@@ -17,12 +17,8 @@ final class XmlFixture
         $doc = self::load($xml);
 
         self::findFirst($doc, $elementName)->textContent = '';
-        $xml = $doc->saveXML();
-        if ($xml === false) {
-            throw new \LogicException('Failed to build XML from DOMDocument.');
-        }
 
-        return $xml;
+        return self::unload($doc);
     }
 
     /**
@@ -33,12 +29,8 @@ final class XmlFixture
         $doc = self::load($xml);
 
         self::findFirst($doc, $elementName)->remove();
-        $xml = $doc->saveXML();
-        if ($xml === false) {
-            throw new \LogicException('Failed to build XML from DOMDocument.');
-        }
 
-        return $xml;
+        return self::unload($doc);
     }
 
     /**
@@ -49,12 +41,8 @@ final class XmlFixture
         $doc = self::load($xml);
 
         self::findFirst($doc, $elementName)->textContent = $replacement;
-        $xml = $doc->saveXML();
-        if ($xml === false) {
-            throw new \LogicException('Failed to build XML from DOMDocument.');
-        }
 
-        return $xml;
+        return self::unload($doc);
     }
 
     /**
@@ -68,9 +56,10 @@ final class XmlFixture
     /**
      * Load provided XML string into DOMDocument.
      */
-    private static function load(string $xml): \DOMDocument
+    public static function load(string $xml, bool $preserveWhitespace = true): \DOMDocument
     {
         $doc = new \DOMDocument();
+        $doc->preserveWhiteSpace = $preserveWhitespace;
 
         // Suppress libxml errors while reading data.
         $previousSetting = libxml_use_internal_errors(true);
@@ -85,11 +74,36 @@ final class XmlFixture
     }
 
     /**
+     * Remove whitespace from XML string.
+     */
+    public static function compact(string $xml): string
+    {
+        return self::unload(self::load($xml, false));
+    }
+
+    /**
+     * Build XML string from provided DOMDocument.
+     */
+    private static function unload(\DOMDocument $doc): string
+    {
+        // Save without XML declaration.
+        $xml = $doc->saveXML($doc->documentElement);
+        if ($xml === false) {
+            throw new \LogicException('Failed to build XML from DOMDocument.');
+        }
+
+        return $xml;
+    }
+
+    /**
      * Return first instance of specified element.
      */
     private static function findFirst(\DOMDocument $doc, string $elementName): \DOMElement
     {
         return $doc->getElementsByTagName($elementName)->item(0)
-            ?? throw new \InvalidArgumentException(sprintf('Could not find element in provided XML: %s.', $elementName));
+            ?? throw new \InvalidArgumentException(sprintf(
+                'Could not find element in provided XML: %s.',
+                $elementName,
+            ));
     }
 }

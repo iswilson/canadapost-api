@@ -65,7 +65,9 @@ final readonly class Transport
     /**
      * Create Guzzle handler stack with logging middleware.
      *
-     * @return HandlerStack<callable(RequestInterface, array<array-key, mixed>): PromiseInterface<ResponseInterface, mixed>>
+     * @return HandlerStack<
+     *     callable(RequestInterface, array<array-key, mixed>): PromiseInterface<ResponseInterface, mixed>
+     * >
      */
     private function buildHandlerStack(?callable $handler): HandlerStack
     {
@@ -79,13 +81,23 @@ final readonly class Transport
         if ($this->logger !== null) {
             $handlerStack->unshift(Middleware::log(
                 new ContextLogger($this->logger, [LogType::CONTEXT_KEY => LogType::Request->value]),
-                self::logFormatter(">>>>>>>> REQUEST - {method} {target}\n{req_headers}" . LogType::BODY_SEPARATOR . '{req_body}'),
+                self::logFormatter(
+                    ">>>>>>>> REQUEST - {method} {target}\n{req_headers}"
+                    . LogType::BODY_SEPARATOR
+                    . '{req_body}',
+                ),
                 LogLevel::DEBUG,
             ), 'canadapost_api_log_request');
 
             $handlerStack->unshift(Middleware::log(
                 new ContextLogger($this->logger, [LogType::CONTEXT_KEY => LogType::Response->value]),
-                self::logFormatter("<<<<<<<< RESPONSE {code} {phrase} - {method} {target}\n{res_headers}" . LogType::ERROR_SEPARATOR . '{error}' . LogType::BODY_SEPARATOR . '{res_body}'),
+                self::logFormatter(
+                    "<<<<<<<< RESPONSE {code} {phrase} - {method} {target}\n{res_headers}"
+                    . LogType::ERROR_SEPARATOR
+                    . '{error}'
+                    . LogType::BODY_SEPARATOR
+                    . '{res_body}',
+                ),
                 LogLevel::DEBUG,
             ), 'canadapost_api_log_response');
         }

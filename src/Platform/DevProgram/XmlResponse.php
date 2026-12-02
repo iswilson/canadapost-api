@@ -146,8 +146,11 @@ final class XmlResponse
      * @throws CanadaPostException
      *   On invalid or malformed date.
      */
-    public static function extractDateTime(\DOMElement $element, string $qualifiedName, string $format = '!Y-m-d'): ?\DateTimeImmutable
-    {
+    public static function extractDateTime(
+        \DOMElement $element,
+        string $qualifiedName,
+        string $format = '!Y-m-d',
+    ): ?\DateTimeImmutable {
         $text = self::extractText($element, $qualifiedName);
         if ($text === null) {
             return null;

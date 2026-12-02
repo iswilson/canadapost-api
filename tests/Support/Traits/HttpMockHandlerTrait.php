@@ -27,7 +27,9 @@ trait HttpMockHandlerTrait
      *     options: array<string, mixed>,
      * }> $container
      *
-     * @return HandlerStack<callable(RequestInterface, array<array-key, mixed>): PromiseInterface<ResponseInterface, mixed>>
+     * @return HandlerStack<
+     *     callable(RequestInterface, array<array-key, mixed>): PromiseInterface<ResponseInterface, mixed>
+     * >
      */
     private function handlerStack(array &$container, array $responses): HandlerStack
     {

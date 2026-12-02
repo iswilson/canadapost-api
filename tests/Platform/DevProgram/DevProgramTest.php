@@ -6,18 +6,19 @@ namespace iswilson\CanadaPost\Tests\Platform\DevProgram;
 
 use GuzzleHttp\Psr7\Response;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
+use iswilson\CanadaPost\Logging\LogType;
 use iswilson\CanadaPost\Platform\DevProgram\DevProgram;
 use iswilson\CanadaPost\Rating\Destination;
 use iswilson\CanadaPost\Rating\Parcel;
+use iswilson\CanadaPost\Tests\Support\Doubles\SpyLogger;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
 use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
+use iswilson\CanadaPost\Tests\Support\XmlFixture;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Psr\Http\Message\RequestInterface;
-use Psr\Http\Message\ResponseInterface;
 
 #[CoversClass(DevProgram::class)]
 #[Group('DevProgram')]
@@ -25,6 +26,7 @@ final class DevProgramTest extends TestCase
 {
     use HttpMockHandlerTrait;
 
+    // region Tests for ::__construct()
     public function testUsernameIsRequired(): void
     {
         $this->expectException(InvalidArgumentException::class);
@@ -79,23 +81,56 @@ final class DevProgramTest extends TestCase
         yield 'Too long' => ['09876543210'];
         yield 'Has letters' => ['A1B2C3D4'];
     }
+    // endregion
 
-    public function testCredentialsAreTrimmedAndPresent(): void
+    // region Tests for ::__construct() via ::rating(), ::tracking(), ::serviceInfo()
+    public function testSharedLogging(): void
     {
+        $spyLogger = new SpyLogger();
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
             new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-tracking-summary.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-service-info.xml')),
         ]);
 
         $platform = new DevProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            TestValues::CUSTOMER_NUMBER,
+            null,
+            true,
+            logger: $spyLogger,
+            handler: $handlerStack,
+        );
+
+        $platform->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
+        $platform->tracking()->getSummary('ABCDEF1234567890');
+        $platform->serviceInfo()->getServiceInfo();
+
+        self::assertCount(6, $spyLogger->records());
+        self::assertCount(3, $spyLogger->records(LogType::Request));
+        self::assertCount(3, $spyLogger->records(LogType::Response));
+    }
+    // endregion
+
+    // region Tests for ::rating()
+    public function testCredentialsAreNormalizedAndPresent(): void
+    {
+        $xml = FixtureFile::load('DevProgram/get-rates.xml');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $xml)]);
+
+        (new DevProgram(
             ' ' . TestValues::USERNAME . ' ',
             ' ' . TestValues::PASSWORD . ' ',
             TestValues::CUSTOMER_NUMBER,
             null,
             true,
             handler: $handlerStack,
-        );
-        $request = $this->getSentRequest($platform, $historyContainer);
+        ))->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
+
+        $request = $historyContainer[0]['request'];
 
         self::assertSame(
             'Basic ' . base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
@@ -103,56 +138,52 @@ final class DevProgramTest extends TestCase
         );
     }
 
-    public function testCustomerNumberAndContractIdAreTrimmedAndPresent(): void
+    public function testCustomerNumberAndContractIdAreNormalizedAndPresent(): void
     {
+        $xml = FixtureFile::load('DevProgram/get-rates.xml');
         $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
-        ]);
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $xml)]);
 
-        $platform = new DevProgram(
+        (new DevProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
             '  ' . TestValues::CUSTOMER_NUMBER . '   ',
             '  ' . TestValues::CONTRACT_ID . '   ',
             true,
             handler: $handlerStack,
-        );
-        $request = $this->getSentRequest($platform, $historyContainer);
+        ))->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
 
-        $body = new \DOMDocument();
-        $body->loadXML((string) $request->getBody());
+        $doc = XmlFixture::load((string) $historyContainer[0]['request']->getBody());
+
         self::assertSame(
             TestValues::CUSTOMER_NUMBER,
-            $body->getElementsByTagName('customer-number')->item(0)?->textContent,
+            $doc->getElementsByTagName('customer-number')->item(0)?->textContent,
         );
         self::assertSame(
             TestValues::CONTRACT_ID,
-            $body->getElementsByTagName('contract-id')->item(0)?->textContent,
+            $doc->getElementsByTagName('contract-id')->item(0)?->textContent,
         );
     }
 
     #[DataProvider('getEmptyOrNullContractIds')]
     public function testContractIdIsAbsentIfEmptyOrNull(?string $contractId): void
     {
+        $xml = FixtureFile::load('DevProgram/get-rates.xml');
         $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
-        ]);
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $xml)]);
 
-        $platform = new DevProgram(
+        (new DevProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
             TestValues::CUSTOMER_NUMBER,
             $contractId,
             true,
             handler: $handlerStack,
-        );
-        $request = $this->getSentRequest($platform, $historyContainer);
+        ))->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
 
-        $body = new \DOMDocument();
-        $body->loadXML((string) $request->getBody());
-        self::assertSame(0, $body->getElementsByTagName('contract-id')->length);
+        $doc = XmlFixture::load((string) $historyContainer[0]['request']->getBody());
+
+        self::assertSame(0, $doc->getElementsByTagName('contract-id')->length);
     }
 
     /**
@@ -167,59 +198,65 @@ final class DevProgramTest extends TestCase
 
     public function testSandboxModeUsesCorrectHost(): void
     {
+        $xml = FixtureFile::load('DevProgram/get-rates.xml');
         $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
-        ]);
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $xml)]);
 
-        $platform = new DevProgram(
+        (new DevProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
             TestValues::CUSTOMER_NUMBER,
             null,
             true,
             handler: $handlerStack,
-        );
-        $request = $this->getSentRequest($platform, $historyContainer);
+        ))->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
+
+        $request = $historyContainer[0]['request'];
 
         self::assertSame('ct.soa-gw.canadapost.ca', $request->getUri()->getHost());
     }
 
     public function testProductionModeUsesCorrectHost(): void
     {
+        $xml = FixtureFile::load('DevProgram/get-rates.xml');
         $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
-        ]);
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $xml)]);
 
-        $platform = new DevProgram(
+        (new DevProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
             TestValues::CUSTOMER_NUMBER,
             null,
             false,
             handler: $handlerStack,
-        );
-        $request = $this->getSentRequest($platform, $historyContainer);
+        ))->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
+
+        $request = $historyContainer[0]['request'];
 
         self::assertSame('soa-gw.canadapost.ca', $request->getUri()->getHost());
     }
 
-    /**
-     * @param list<array{
-     *     request: RequestInterface,
-     *     response: ResponseInterface|null,
-     *     error: mixed,
-     *     options: array<string, mixed>,
-     * }> $historyContainer
-     *   Passed by reference, filled by getRates().
-     */
-    private function getSentRequest(DevProgram $platform, array &$historyContainer): RequestInterface
+    public function testRatingRequestBodyIsRedactedInLog(): void
     {
-        $platform
-            ->rating()
-            ->getRates('H0H0H0', new Destination('CA', 'H0H0H0'), new Parcel(500));
+        $spyLogger = new SpyLogger();
+        $xml = FixtureFile::load('DevProgram/get-rates.xml');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $xml)]);
 
-        return $historyContainer[0]['request'];
+        (new DevProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            TestValues::CUSTOMER_NUMBER,
+            null,
+            true,
+            logger: $spyLogger,
+            handler: $handlerStack,
+        ))->rating()->getRates('H0H0H0', new Destination('CA', 'K1A0B1'), new Parcel(500));
+
+        $message = $spyLogger->sole(LogType::Request)->message;
+
+        self::assertStringContainsString('<postal-code>[REDACTED]</postal-code>', $message);
+        self::assertStringNotContainsString('K1A0B1', $message);
     }
+    // endregion
 }

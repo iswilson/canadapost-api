@@ -33,81 +33,19 @@ final class TransportTest extends TestCase
 {
     use HttpMockHandlerTrait;
 
-    #[DataProvider('getRequestPaths')]
-    public function testRequestUriIsBuiltCorrectly(string $path, string $expectedUri): void
-    {
-        $request = $this->captureHttpTransaction('POST', $path)['request'];
-        self::assertSame($expectedUri, (string) $request->getUri());
-    }
-
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public static function getRequestPaths(): iterable
-    {
-        yield 'with forward slash' => ['/rs/ship/price', 'https://localhost/rs/ship/price'];
-        yield 'without forward slash' => ['rs/ship/price', 'https://localhost/rs/ship/price'];
-    }
-
-    public function testRequestAuthorizationHeaderIsPresent(): void
-    {
-        $request = $this->captureHttpTransaction(
-            'POST',
-            'test',
-            guzzleOptions: ['auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
-        )['request'];
-        self::assertSame(
-            'Basic ' . base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
-            $request->getHeaderLine('Authorization'),
-        );
-    }
-
-    public function testNoRequestAuthorizationHeaderUnlessProvided(): void
-    {
-        $request = $this->captureHttpTransaction('POST', 'test')['request'];
-        self::assertFalse($request->hasHeader('Authorization'));
-    }
-
-    public function testRequestMethodIsUppercase(): void
-    {
-        $request = $this->captureHttpTransaction('post', 'test')['request'];
-        self::assertSame('POST', $request->getMethod());
-    }
-
-    public function testRequestHeadersArePresent(): void
-    {
-        $headers = [
-            'Content-Type' => 'application/vnd.cpc.ship.rate-v4+xml',
-            'Accept' => 'application/vnd.cpc.ship.rate-v4+xml',
-        ];
-        $request = $this->captureHttpTransaction('POST', 'test', $headers)['request'];
-        foreach ($headers as $header => $value) {
-            self::assertSame($value, $request->getHeaderLine($header));
-        }
-    }
-
-    public function testRequestBodyIsPresent(): void
-    {
-        $request = $this->captureHttpTransaction('POST', 'test', body: 'test body')['request'];
-        self::assertSame('test body', (string) $request->getBody());
-    }
-
-    public function testRequestWithoutBodyIsEmpty(): void
-    {
-        $request = $this->captureHttpTransaction('POST', 'test')['request'];
-        self::assertSame('', (string) $request->getBody());
-    }
-
+    // region Tests for ::__construct()
     public function testDefaultRequestTimeout(): void
     {
-        $requestOptions = $this->captureHttpTransaction('POST', 'test')['options'];
+        $requestOptions = $this->captureHttpTransaction()['options'];
+
         self::assertSame(30.0, $requestOptions['timeout']);
     }
 
     #[DataProvider('getTimeoutValues')]
     public function testRequestTimeoutIsOverridden(float $timeout): void
     {
-        $requestOptions = $this->captureHttpTransaction('POST', 'test', timeout: $timeout)['options'];
+        $requestOptions = $this->captureHttpTransaction(timeout: $timeout)['options'];
+
         self::assertSame($timeout, $requestOptions['timeout']);
     }
 
@@ -123,15 +61,91 @@ final class TransportTest extends TestCase
     public function testNegativeRequestTimeout(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->captureHttpTransaction('POST', 'test', timeout: -5);
         $this->expectExceptionMessage('must be zero or greater');
+        $this->captureHttpTransaction(timeout: -5);
+    }
+    // endregion
+
+    // region Tests for ::send()
+    // region Request
+    #[DataProvider('getRequestPaths')]
+    public function testRequestUriIsBuiltCorrectly(string $path, string $expectedUri): void
+    {
+        $request = $this->captureHttpTransaction(path: $path)['request'];
+
+        self::assertSame($expectedUri, (string) $request->getUri());
     }
 
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public static function getRequestPaths(): iterable
+    {
+        yield 'with forward slash' => ['/rs/ship/price', 'https://localhost/rs/ship/price'];
+        yield 'without forward slash' => ['rs/ship/price', 'https://localhost/rs/ship/price'];
+    }
+
+    public function testRequestAuthorizationHeaderIsPresent(): void
+    {
+        $request = $this->captureHttpTransaction(
+            guzzleOptions: ['auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
+        )['request'];
+
+        self::assertSame(
+            'Basic ' . base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
+            $request->getHeaderLine('Authorization'),
+        );
+    }
+
+    public function testNoRequestAuthorizationHeaderUnlessProvided(): void
+    {
+        $request = $this->captureHttpTransaction()['request'];
+
+        self::assertFalse($request->hasHeader('Authorization'));
+    }
+
+    public function testRequestMethodIsUppercase(): void
+    {
+        $request = $this->captureHttpTransaction('post')['request'];
+
+        self::assertSame('POST', $request->getMethod());
+    }
+
+    public function testRequestHeadersArePresent(): void
+    {
+        $headers = [
+            'Content-Type' => 'application/vnd.cpc.ship.rate-v4+xml',
+            'Accept' => 'application/vnd.cpc.ship.rate-v4+xml',
+        ];
+        $request = $this->captureHttpTransaction(headers: $headers)['request'];
+
+        foreach ($headers as $header => $value) {
+            self::assertSame($value, $request->getHeaderLine($header));
+        }
+    }
+
+    public function testRequestBodyIsPresent(): void
+    {
+        $request = $this->captureHttpTransaction(body: 'test body')['request'];
+
+        self::assertSame('test body', (string) $request->getBody());
+    }
+
+    public function testRequestWithoutBodyIsEmpty(): void
+    {
+        $request = $this->captureHttpTransaction()['request'];
+
+        self::assertSame('', (string) $request->getBody());
+    }
+    // endregion
+
+    // region Response
     public function testHttp200Response(): void
     {
         $xml = FixtureFile::load('DevProgram/get-rates.xml');
         $mockResponse = new Response(body: $xml);
-        $response = $this->captureHttpTransaction('POST', 'test', mockResponse: $mockResponse)['result'];
+        $response = $this->captureHttpTransaction(mockResponse: $mockResponse)['result'];
+
         self::assertSame(200, $response->getStatusCode());
         self::assertSame($xml, (string) $response->getBody());
     }
@@ -140,7 +154,8 @@ final class TransportTest extends TestCase
     public function testHttp2xxResponse(int $statusCode): void
     {
         $mockResponse = new Response($statusCode);
-        $response = $this->captureHttpTransaction('POST', 'test', mockResponse: $mockResponse)['result'];
+        $response = $this->captureHttpTransaction(mockResponse: $mockResponse)['result'];
+
         self::assertSame($statusCode, $response->getStatusCode());
     }
 
@@ -160,7 +175,8 @@ final class TransportTest extends TestCase
     {
         $xml = FixtureFile::load('DevProgram/error-multiple.xml');
         $mockResponse = new Response($statusCode, body: $xml);
-        $response = $this->captureHttpTransaction('POST', 'test', mockResponse: $mockResponse)['result'];
+        $response = $this->captureHttpTransaction(mockResponse: $mockResponse)['result'];
+
         self::assertSame($statusCode, $response->getStatusCode());
         self::assertSame($xml, (string) $response->getBody());
     }
@@ -175,12 +191,14 @@ final class TransportTest extends TestCase
         yield '404 Not Found' => [404];
         yield '500 Error' => [500];
     }
+    // endregion
 
+    // region Errors
     public function testConnectException(): void
     {
         $mockResponse = new ConnectException('Connection refused', new Request('POST', 'https://localhost'));
         try {
-            $this->captureHttpTransaction('POST', 'test', mockResponse: $mockResponse);
+            $this->captureHttpTransaction(mockResponse: $mockResponse);
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertNull($e->httpStatusCode);
@@ -192,13 +210,17 @@ final class TransportTest extends TestCase
     {
         $this->expectException(\LogicException::class);
         $mockResponse = new InvalidArgumentException('Invalid argument');
-        $this->captureHttpTransaction('POST', 'test', mockResponse: $mockResponse);
+        $this->captureHttpTransaction(mockResponse: $mockResponse);
     }
+    // endregion
+    // endregion
 
+    // region Tests for ::buildHandlerStack() via ::send()
     public function testSendWithLogging(): void
     {
         $spyLogger = new SpyLogger();
-        $this->captureHttpTransaction('POST', 'test', logger: $spyLogger);
+        $this->captureHttpTransaction(logger: $spyLogger);
+
         self::assertCount(2, $spyLogger->records());
         self::assertCount(1, $spyLogger->records(LogType::Request));
         self::assertCount(1, $spyLogger->records(LogType::Response));
@@ -209,7 +231,8 @@ final class TransportTest extends TestCase
     {
         $spyLogger = new SpyLogger();
         $mockResponse = new Response($statusCode);
-        $this->captureHttpTransaction('POST', 'test', mockResponse: $mockResponse, logger: $spyLogger);
+        $this->captureHttpTransaction(mockResponse: $mockResponse, logger: $spyLogger);
+
         self::assertSame($expectedLevel, $spyLogger->sole(LogType::Response)->level);
     }
 
@@ -228,7 +251,7 @@ final class TransportTest extends TestCase
         $spyLogger = new SpyLogger();
         $mockResponse = new ConnectException('Connection refused', new Request('POST', 'https://localhost'));
         try {
-            $this->captureHttpTransaction('POST', 'test', mockResponse: $mockResponse, logger: $spyLogger);
+            $this->captureHttpTransaction(mockResponse: $mockResponse, logger: $spyLogger);
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException) {
             self::assertCount(2, $spyLogger->records());
@@ -243,6 +266,7 @@ final class TransportTest extends TestCase
         $spyLogger = new SpyLogger();
         $mock = new MockHandler([new Response()]);
         $this->transport(guzzleOptions: ['handler' => $mock], logger: $spyLogger)->send('POST', 'test');
+
         self::assertCount(2, $spyLogger->records());
         self::assertCount(1, $spyLogger->records(LogType::Request));
         self::assertCount(1, $spyLogger->records(LogType::Response));
@@ -278,12 +302,26 @@ final class TransportTest extends TestCase
         self::assertCount(0, $spyLogger->records());
     }
 
+    public function testOriginalRequestIsUnmodifiedByLogging(): void
+    {
+        $spyLogger = new SpyLogger();
+        $request = $this->captureHttpTransaction(
+            guzzleOptions: ['auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
+            logger: $spyLogger,
+        )['request'];
+
+        self::assertSame(
+            'Basic ' . base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
+            $request->getHeaderLine('Authorization'),
+        );
+    }
+    // endregion
+
+    // region Tests for ::logFormatter() via ::send()
     public function testNoCredentialsAreLogged(): void
     {
         $spyLogger = new SpyLogger();
         $this->captureHttpTransaction(
-            'POST',
-            'test',
             guzzleOptions: ['auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
             logger: $spyLogger,
         );
@@ -303,26 +341,12 @@ final class TransportTest extends TestCase
         }
     }
 
-    public function testOriginalRequestIsUnmodifiedByLogging(): void
-    {
-        $spyLogger = new SpyLogger();
-        $request = $this->captureHttpTransaction(
-            'POST',
-            'test',
-            guzzleOptions: ['auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
-            logger: $spyLogger,
-        )['request'];
-        self::assertSame(
-            'Basic ' . base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
-            $request->getHeaderLine('Authorization'),
-        );
-    }
-
     public function testRequestLogFormat(): void
     {
         $spyLogger = new SpyLogger();
-        $this->captureHttpTransaction('POST', 'test', body: 'testing', logger: $spyLogger);
+        $this->captureHttpTransaction(body: 'testing', logger: $spyLogger);
         $message = $spyLogger->sole(LogType::Request)->message;
+
         self::assertStringStartsWith(">>>>>>>> REQUEST - POST /test\n", $message);
         self::assertStringEndsWith(LogType::BODY_SEPARATOR . 'testing', $message);
     }
@@ -331,14 +355,18 @@ final class TransportTest extends TestCase
     {
         $mockResponse = new Response(body: 'testing');
         $spyLogger = new SpyLogger();
-        $this->captureHttpTransaction('GET', 'test', mockResponse: $mockResponse, logger: $spyLogger);
+        $this->captureHttpTransaction('GET', mockResponse: $mockResponse, logger: $spyLogger);
         $message = $spyLogger->sole(LogType::Response)->message;
+
         self::assertStringStartsWith("<<<<<<<< RESPONSE 200 OK - GET /test\n", $message);
         self::assertStringContainsString(LogType::ERROR_SEPARATOR . 'NULL' . LogType::BODY_SEPARATOR, $message);
         self::assertStringEndsWith(LogType::BODY_SEPARATOR . 'testing', $message);
     }
+    // endregion
 
     /**
+     * Build Transport with defaults.
+     *
      * @param array{handler?: callable|null} $guzzleOptions
      */
     private function transport(
@@ -351,6 +379,8 @@ final class TransportTest extends TestCase
     }
 
     /**
+     * Run send and return full transaction with result.
+     *
      * @param array<string, non-empty-list<string>|string> $headers
      * @param array{handler?: callable|null, auth?: array{string, string}} $guzzleOptions
      *
@@ -363,8 +393,8 @@ final class TransportTest extends TestCase
      * }
      */
     private function captureHttpTransaction(
-        string $method,
-        string $path,
+        string $method = 'POST',
+        string $path = 'test',
         array $headers = [],
         ?string $body = null,
         array $guzzleOptions = [],

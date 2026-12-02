@@ -70,7 +70,12 @@ final readonly class Parcel
             }
         }
         if (count($missing) > 0) {
-            throw new InvalidArgumentException(sprintf('Either all or no dimensions must be supplied, missing: %s.', implode(', ', $missing)));
+            throw new InvalidArgumentException(
+                sprintf(
+                    'Either all or no dimensions must be supplied, missing: %s.',
+                    implode(', ', $missing),
+                ),
+            );
         }
 
         // Each dimension must be between min/max.

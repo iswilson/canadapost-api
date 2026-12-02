@@ -13,15 +13,21 @@ use PHPUnit\Framework\TestCase;
 #[Group('Rating')]
 final class PriceQuoteTest extends TestCase
 {
+    // region Tests for ::totalTaxesCents()
     public function testCalculateTotalTaxes(): void
     {
         $priceQuote = new PriceQuote('code', 'service', 100, 1, 2, 3);
+
         self::assertSame(6, $priceQuote->totalTaxesCents());
     }
+    // endregion
 
+    // region Tests for ::totalDueBeforeTaxesCents()
     public function testCalculateTotalDueBeforeTaxes(): void
     {
         $priceQuote = new PriceQuote('code', 'service', 106, 1, 2, 3);
+
         self::assertSame(100, $priceQuote->totalDueBeforeTaxesCents());
     }
+    // endregion
 }

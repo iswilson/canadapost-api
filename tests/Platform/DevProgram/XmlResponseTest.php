@@ -18,10 +18,11 @@ use PHPUnit\Framework\TestCase;
 #[Group('DevProgram')]
 final class XmlResponseTest extends TestCase
 {
+    // region Tests for ::toDOMDocument()
     public function testInternalServerErrorResponse(): void
     {
         try {
-            $this->xmlResponseToDOMDocument('', 500);
+            XmlResponse::toDOMDocument(new Response(500, body: ''), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(500, $e->httpStatusCode);
@@ -30,8 +31,9 @@ final class XmlResponseTest extends TestCase
 
     public function testBadRequestAPIResponse(): void
     {
+        $xml = FixtureFile::load('DevProgram/error-multiple.xml');
         try {
-            $this->xmlResponseToDOMDocument(FixtureFile::load('DevProgram/error-multiple.xml'), 400);
+            XmlResponse::toDOMDocument(new Response(400, body: $xml), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(400, $e->httpStatusCode);
@@ -42,7 +44,7 @@ final class XmlResponseTest extends TestCase
     public function testBadRequestInvalidXmlResponse(): void
     {
         try {
-            $this->xmlResponseToDOMDocument('this is not an XML string', 400);
+            XmlResponse::toDOMDocument(new Response(400, body: 'this is not an XML string'), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(400, $e->httpStatusCode);
@@ -52,7 +54,7 @@ final class XmlResponseTest extends TestCase
     public function testBadRequestNoXmlResponse(): void
     {
         try {
-            $this->xmlResponseToDOMDocument('', 400);
+            XmlResponse::toDOMDocument(new Response(400, body: ''), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(400, $e->httpStatusCode);
@@ -61,15 +63,17 @@ final class XmlResponseTest extends TestCase
 
     public function testTryAgainLaterResponse(): void
     {
+        $xml = <<<'EOF'
+            <messages>
+                <message>
+                    <code>7010</code>
+                    <description>Please try again later.</description>
+                </message>
+            </messages>
+        EOF;
+
         try {
-            $this->xmlResponseToDOMDocument(<<<'EOF'
-                <messages>
-                    <message>
-                        <code>7010</code>
-                        <description>We are unable to provide you with a price at this time. Please try again later.</description>
-                    </message>
-                </messages>
-            EOF, 202);
+            XmlResponse::toDOMDocument(new Response(202, body: $xml), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertSame(202, $e->httpStatusCode);
@@ -81,19 +85,20 @@ final class XmlResponseTest extends TestCase
     {
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('empty response');
-        $this->xmlResponseToDOMDocument('');
+        XmlResponse::toDOMDocument(new Response(body: ''), 'test');
     }
 
     public function testInvalidResponse(): void
     {
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid XML');
-        $this->xmlResponseToDOMDocument('this is not an XML string');
+        XmlResponse::toDOMDocument(new Response(body: 'this is not an XML string'), 'test');
     }
 
     public function testKnownXmlRootElement(): void
     {
-        $doc = $this->xmlResponseToDOMDocument('<test></test>');
+        $doc = XmlResponse::toDOMDocument(new Response(body: '<test></test>'), 'test');
+
         self::assertSame('test', $doc->documentElement?->localName);
     }
 
@@ -102,13 +107,13 @@ final class XmlResponseTest extends TestCase
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('returned valid XML but required elements are missing');
         $this->expectExceptionMessage('expected test, got testing');
-        $this->xmlResponseToDOMDocument('<testing></testing>');
+        XmlResponse::toDOMDocument(new Response(body: '<testing></testing>'), 'test');
     }
 
     public function testResponseWithMultipleErrorMessages(): void
     {
         try {
-            $this->xmlResponseToDOMDocument(FixtureFile::load('DevProgram/error-multiple.xml'));
+            XmlResponse::toDOMDocument(new Response(body: FixtureFile::load('DevProgram/error-multiple.xml')), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertCount(2, $e->errors);
@@ -121,14 +126,16 @@ final class XmlResponseTest extends TestCase
     public function testErrorResponseWithNoErrorMessages(): void
     {
         try {
-            $this->xmlResponseToDOMDocument('<messages></messages>');
+            XmlResponse::toDOMDocument(new Response(body: '<messages></messages>'), 'test');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertCount(0, $e->errors);
             self::assertStringContainsString('no error code', $e->getMessage());
         }
     }
+    // endregion
 
+    // region Tests for ::extractText()
     public function testExtractedTextIsTrimmed(): void
     {
         $element = XmlFixture::loadFirstElement(<<<'EOF'
@@ -143,6 +150,7 @@ final class XmlResponseTest extends TestCase
             $element,
             'origin-postal-id',
         );
+
         self::assertSame('ON', $text);
     }
 
@@ -160,6 +168,7 @@ final class XmlResponseTest extends TestCase
             $element,
             'origin-postal-id',
         );
+
         self::assertNull($text);
     }
 
@@ -177,9 +186,12 @@ final class XmlResponseTest extends TestCase
             $element,
             'destination-postal-id',
         );
+
         self::assertNull($text);
     }
+    // endregion
 
+    // region Tests for ::extractInt()
     public function testInvalidNumber(): void
     {
         $element = XmlFixture::loadFirstElement('<test><integer>H</integer></test>', 'test');
@@ -187,7 +199,9 @@ final class XmlResponseTest extends TestCase
         $this->expectExceptionMessage('invalid number');
         XmlResponse::extractInt($element, 'integer');
     }
+    // endregion
 
+    // region Tests for ::extractDateTime()
     public function testMalformedDate(): void
     {
         $element = XmlFixture::loadFirstElement(<<<'EOF'
@@ -239,14 +253,23 @@ final class XmlResponseTest extends TestCase
             '!Y-m-d:His',
         );
     }
+    // endregion
 
+    // region Tests for ::extractIsoDateTime()
     #[DataProvider('getValidISODateTimes')]
     public function testValidISODateTime(string $dateTime, \DateTimeImmutable $expectedDateTime): void
     {
-        $element = XmlFixture::loadFirstElement("<test-wrapper><test>{$dateTime}</test></test-wrapper>", 'test-wrapper');
+        $element = XmlFixture::loadFirstElement(
+            "<test-wrapper><test>{$dateTime}</test></test-wrapper>",
+            'test-wrapper',
+        );
         $result = XmlResponse::extractIsoDateTime($element, 'test');
+
         self::assertInstanceOf(\DateTimeImmutable::class, $result);
-        self::assertSame($expectedDateTime->format(\DateTimeInterface::ATOM), $result->format(\DateTimeInterface::ATOM));
+        self::assertSame(
+            $expectedDateTime->format(\DateTimeInterface::ATOM),
+            $result->format(\DateTimeInterface::ATOM),
+        );
     }
 
     /**
@@ -254,17 +277,27 @@ final class XmlResponseTest extends TestCase
      */
     public static function getValidISODateTimes(): iterable
     {
-        yield 'Negative time offset' => ['2026-11-20T20:00:00-05:00', new \DateTimeImmutable('2026-11-20T20:00:00-05:00')];
-        yield 'Positive time offset' => ['2026-11-20T20:00:00+05:00', new \DateTimeImmutable('2026-11-20T20:00:00+05:00')];
+        yield 'Negative time offset' => [
+            '2026-11-20T20:00:00-05:00',
+            new \DateTimeImmutable('2026-11-20T20:00:00-05:00'),
+        ];
+        yield 'Positive time offset' => [
+            '2026-11-20T20:00:00+05:00',
+            new \DateTimeImmutable('2026-11-20T20:00:00+05:00'),
+        ];
         yield 'UTC zero offset' => ['2026-11-20T20:00:00+00:00', new \DateTimeImmutable('2026-11-20T20:00:00+00:00')];
         yield 'UTC Zulu offset' => ['2026-11-20T20:00:00Z', new \DateTimeImmutable('2026-11-20T20:00:00+00:00')];
-        yield 'UTC with milliseconds' => ['2026-11-20T20:00:00.500+00:00', new \DateTimeImmutable('2026-11-20T20:00:00+00:00')];
+        yield 'UTC with milliseconds' => [
+            '2026-11-20T20:00:00.500+00:00',
+            new \DateTimeImmutable('2026-11-20T20:00:00+00:00'),
+        ];
     }
 
     public function testISODateTimeElementMissing(): void
     {
         $element = XmlFixture::loadFirstElement("<test-wrapper></test-wrapper>", 'test-wrapper');
         $result = XmlResponse::extractIsoDateTime($element, 'test');
+
         self::assertNull($result);
     }
 
@@ -272,6 +305,7 @@ final class XmlResponseTest extends TestCase
     {
         $element = XmlFixture::loadFirstElement("<test-wrapper><test></test></test-wrapper>", 'test-wrapper');
         $result = XmlResponse::extractIsoDateTime($element, 'test');
+
         self::assertNull($result);
     }
 
@@ -285,14 +319,13 @@ final class XmlResponseTest extends TestCase
 
     public function testInvalidISODateTime(): void
     {
-        $element = XmlFixture::loadFirstElement("<test-wrapper><test>2026-02-30T20:00:00+05:00</test></test-wrapper>", 'test-wrapper');
+        $element = XmlFixture::loadFirstElement(
+            "<test-wrapper><test>2026-02-30T20:00:00+05:00</test></test-wrapper>",
+            'test-wrapper',
+        );
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid date');
         XmlResponse::extractIsoDateTime($element, 'test');
     }
-
-    private function xmlResponseToDOMDocument(string $xml, int $statusCode = 200, string $expectedRoot = 'test'): \DOMDocument
-    {
-        return XmlResponse::toDOMDocument(new Response($statusCode, [], $xml), $expectedRoot);
-    }
+    // endregion
 }

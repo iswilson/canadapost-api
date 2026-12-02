@@ -31,10 +31,10 @@ final class RatingClientTest extends TestCase
 {
     use HttpMockHandlerTrait;
 
+    // region Tests for ::getRates()
     public function testRequest(): void
     {
-        $xml = FixtureFile::load('DevProgram/get-rates.xml');
-        $request = $this->getRatingTransaction($xml)['request'];
+        $request = $this->getRatesTransaction()['request'];
 
         self::assertSame('POST', $request->getMethod());
         self::assertSame('/rs/ship/price', $request->getUri()->getPath());
@@ -42,100 +42,158 @@ final class RatingClientTest extends TestCase
         self::assertSame('application/vnd.cpc.ship.rate-v4+xml', $request->getHeaderLine('Accept'));
         self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
     }
+    // endregion
 
-    public function testServiceCodesAreTrimmedAndCapitalized(): void
+    // region Tests for ::buildRequestXml() via ::getRates()
+    public function testServiceCodesAreNormalizedAndDeduplicated(): void
     {
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
-        ]);
+        $doc = XmlFixture::load((string) $this->getRatesTransaction(serviceCodes: [
+            'dom.ep',
+            'DOM.eP',
+            'DOM.XP',
+            '  dom.xp   ',
+        ])['request']->getBody());
 
-        $this->rating($handlerStack)->getRates(
-            'K1A0B1',
-            new Destination('CA', 'H0H0H0'),
-            new Parcel(500),
-            serviceCodes: ['  dom.xp   '],
-        );
-        $request = $historyContainer[0]['request'];
-
-        $body = new \DOMDocument();
-        $body->loadXML((string) $request->getBody());
-        self::assertSame('DOM.XP', $body->getElementsByTagName('service-code')->item(0)?->textContent);
+        self::assertCount(2, $doc->getElementsByTagName('service-code'));
+        self::assertSame('DOM.EP', $doc->getElementsByTagName('service-code')->item(0)?->textContent);
+        self::assertSame('DOM.XP', $doc->getElementsByTagName('service-code')->item(1)?->textContent);
     }
 
-    public function testServiceCodesAreDeduplicated(): void
+    public function testOptionCodesAreNormalizedAndDeduplicated(): void
     {
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
-        ]);
+        $doc = XmlFixture::load((string) $this->getRatesTransaction(shipmentOptions: [
+            new ShipmentOption('  so   '),
+            new ShipmentOption('PA21'),
+            new ShipmentOption('SO'),
+        ])['request']->getBody());
 
-        $this->rating($handlerStack)->getRates(
-            'K1A0B1',
-            new Destination('CA', 'H0H0H0'),
-            new Parcel(500),
-            serviceCodes: [
-                'dom.ep',
-                'DOM.eP',
-                'DOM.XP',
-            ],
-        );
-        $request = $historyContainer[0]['request'];
-
-        $body = new \DOMDocument();
-        $body->loadXML((string) $request->getBody());
-        self::assertCount(2, $body->getElementsByTagName('service-code'));
-        self::assertSame('DOM.EP', $body->getElementsByTagName('service-code')->item(0)?->textContent);
-        self::assertSame('DOM.XP', $body->getElementsByTagName('service-code')->item(1)?->textContent);
-    }
-
-    public function testOptionCodesAreTrimmedAndCapitalized(): void
-    {
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
-        ]);
-
-        $this->rating($handlerStack)->getRates(
-            'H0H0H0',
-            new Destination('CA', 'H0H0H0'),
-            new Parcel(500),
-            shipmentOptions: [new ShipmentOption('  so   ')],
-        );
-        $request = $historyContainer[0]['request'];
-
-        $body = new \DOMDocument();
-        $body->loadXML((string) $request->getBody());
-        self::assertSame('SO', $body->getElementsByTagName('option-code')->item(0)?->textContent);
+        self::assertCount(2, $doc->getElementsByTagName('option-code'));
+        self::assertSame('SO', $doc->getElementsByTagName('option-code')->item(0)?->textContent);
+        self::assertSame('PA21', $doc->getElementsByTagName('option-code')->item(1)?->textContent);
     }
 
     public function testOptionCodesIncludeAmount(): void
     {
-        $historyContainer = [];
-        $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
-        ]);
-
-        $this->rating($handlerStack)->getRates(
-            'H0H0H0',
-            new Destination('CA', 'H0H0H0'),
-            new Parcel(500),
+        $doc = XmlFixture::load((string) $this->getRatesTransaction(
             shipmentOptions: [new ShipmentOption('COD', 100)],
-        );
-        $request = $historyContainer[0]['request'];
+        )['request']->getBody());
 
-        $body = new \DOMDocument();
-        $body->loadXML((string) $request->getBody());
-        self::assertSame('COD', $body->getElementsByTagName('option-code')->item(0)?->textContent);
-        self::assertSame('1.00', $body->getElementsByTagName('option-amount')->item(0)?->textContent);
+        self::assertSame('COD', $doc->getElementsByTagName('option-code')->item(0)?->textContent);
+        self::assertSame('1.00', $doc->getElementsByTagName('option-amount')->item(0)?->textContent);
+    }
+
+    #[DataProvider('getParcelCharacteristics')]
+    public function testSendsParcelCharacteristics(
+        int $weightGrams,
+        ?int $lengthMm,
+        ?int $widthMm,
+        ?int $heightMm,
+        string $expectedXml,
+    ): void {
+        $requestBody = (string) $this->getRatesTransaction(
+            parcel: new Parcel($weightGrams, $lengthMm, $widthMm, $heightMm),
+        )['request']->getBody();
+
+        self::assertStringContainsString($expectedXml, $requestBody);
     }
 
     /**
-     * Test successful rating response.
+     * @return iterable<string, array{int, int|null, int|null, int|null, string}>
      */
+    public static function getParcelCharacteristics(): iterable
+    {
+        yield 'Weight only' => [
+            500,
+            null, null, null,
+            '<parcel-characteristics><weight>0.500</weight></parcel-characteristics>',
+        ];
+        yield 'Include unsorted dimensions' => [
+            500,
+            654, 321, 9999,
+            XmlFixture::compact(<<<'EOF'
+                <parcel-characteristics>
+                    <weight>0.500</weight>
+                    <dimensions>
+                        <length>999.9</length>
+                        <width>65.4</width>
+                        <height>32.1</height>
+                    </dimensions>
+                </parcel-characteristics>
+            EOF),
+        ];
+    }
+
+    #[DataProvider('getDestinations')]
+    public function testSendsToDestination(Destination $destination, string $expectedXml): void
+    {
+        $requestBody = (string) $this->getRatesTransaction(
+            destination: $destination,
+        )['request']->getBody();
+
+        self::assertStringContainsString($expectedXml, $requestBody);
+    }
+
+    /**
+     * @return iterable<string, array{Destination, string}>
+     */
+    public static function getDestinations(): iterable
+    {
+        yield 'Canada' => [
+            new Destination('CA', 'H0H0H0'),
+            '<destination><domestic><postal-code>H0H0H0</postal-code></domestic></destination>',
+        ];
+        yield 'US' => [
+            new Destination('US', '12345'),
+            '<destination><united-states><zip-code>12345</zip-code></united-states></destination>',
+        ];
+        yield 'International with postal code' => [
+            new Destination('AQ', 'A1B2C3D4'),
+            XmlFixture::compact(<<<'EOF'
+                <destination>
+                    <international>
+                        <country-code>AQ</country-code>
+                        <postal-code>A1B2C3D4</postal-code>
+                    </international>
+                </destination>
+            EOF),
+        ];
+        yield 'International without postal code' => [
+            new Destination('AQ'),
+            '<destination><international><country-code>AQ</country-code></international></destination>',
+        ];
+    }
+
+    public function testOriginPostalCodeIsNormalized(): void
+    {
+        $requestBody = (string) $this->getRatesTransaction(
+            originPostalCode: ' h0h-0h0 ',
+        )['request']->getBody();
+
+        self::assertStringContainsString('<origin-postal-code>H0H0H0</origin-postal-code>', $requestBody);
+    }
+
+    public function testSendsExpectedMailingDate(): void
+    {
+        $requestBody = (string) $this->getRatesTransaction(
+            expectedMailingDate: new \DateTimeImmutable('2026-12-01', new \DateTimeZone('UTC')),
+        )['request']->getBody();
+
+        self::assertStringContainsString('<expected-mailing-date>2026-12-01</expected-mailing-date>', $requestBody);
+    }
+
+    public function testOmitExpectedMailingDateIfNotProvided(): void
+    {
+        $requestBody = (string) $this->getRatesTransaction()['request']->getBody();
+
+        self::assertStringNotContainsString('<expected-mailing-date>', $requestBody);
+    }
+    // endregion
+
+    // region Tests for ::parsePriceQuotes() via ::getRates()
     public function testValidRatingResponse(): void
     {
-        $response = $this->getRatingResponse(FixtureFile::load('DevProgram/get-rates.xml'));
+        $result = $this->getRatesTransaction()['result'];
+
         self::assertEquals([
             new PriceQuote(
                 'DOM.EP',
@@ -153,19 +211,22 @@ final class RatingClientTest extends TestCase
                 expectedTransitTimeDays: 1,
                 expectedDeliveryDate: new \DateTimeImmutable('2026-12-24', new \DateTimeZone('UTC')),
             ),
-        ], $response);
+        ], $result);
     }
 
     public function testEmptyPriceQuotes(): void
     {
-        $response = $this->getRatingResponse('<?xml version="1.0" encoding="UTF-8"?><price-quotes></price-quotes>');
-        self::assertSame([], $response);
+        $result = $this->getRatesTransaction(
+            '<?xml version="1.0" encoding="UTF-8"?><price-quotes></price-quotes>',
+        )['result'];
+
+        self::assertSame([], $result);
     }
 
     public function testResponseWithErrorMessages(): void
     {
         try {
-            $this->getRatingResponse(FixtureFile::load('DevProgram/error-multiple.xml'));
+            $this->getRatesTransaction(FixtureFile::load('DevProgram/error-multiple.xml'));
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertCount(2, $e->errors);
@@ -180,7 +241,7 @@ final class RatingClientTest extends TestCase
     {
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage($expectedExceptionMessage);
-        $this->getRatingResponse($xml);
+        $this->getRatesTransaction($xml);
     }
 
     /**
@@ -199,11 +260,15 @@ final class RatingClientTest extends TestCase
     }
 
     #[DataProvider('getMissingOrEmptyOptionalFields')]
-    public function testResponseMissingOrEmptyOptionalFields(string $xml, string $propertyName, mixed $expectedValue): void
-    {
-        $response = $this->getRatingResponse($xml);
+    public function testResponseMissingOrEmptyOptionalFields(
+        string $xml,
+        string $propertyName,
+        mixed $expectedValue,
+    ): void {
+        $result = $this->getRatesTransaction($xml)['result'];
+
         // @phpstan-ignore property.dynamicName
-        self::assertSame($expectedValue, $response[0]->$propertyName);
+        self::assertSame($expectedValue, $result[0]->$propertyName);
     }
 
     /**
@@ -213,69 +278,30 @@ final class RatingClientTest extends TestCase
     {
         $xml = FixtureFile::load('DevProgram/get-rates.xml');
         yield 'Missing tax' => [XmlFixture::withoutElement($xml, 'hst'), 'hstCents', 0];
-        yield 'Missing expected transit time' => [XmlFixture::withoutElement($xml, 'expected-transit-time'), 'expectedTransitTimeDays', null];
-        yield 'Empty expected transit time' => [XmlFixture::withEmptyElement($xml, 'expected-transit-time'), 'expectedTransitTimeDays', null];
-        yield 'Missing expected delivery date' => [XmlFixture::withoutElement($xml, 'expected-delivery-date'), 'expectedDeliveryDate', null];
-        yield 'Empty expected delivery date' => [XmlFixture::withEmptyElement($xml, 'expected-delivery-date'), 'expectedDeliveryDate', null];
-    }
-
-    #[DataProvider('getDestinations')]
-    public function testSendsToDestination(Destination $destination, string $expectedXml): void
-    {
-        $request = $this->getSentRequestBody($destination, new Parcel(500));
-        $sentXml = $request->saveXML($request->getElementsByTagName('destination')->item(0));
-        self::assertIsString($sentXml);
-        self::assertXmlStringEqualsXmlString($expectedXml, $sentXml);
-    }
-
-    /**
-     * @return iterable<string, array{Destination, string}>
-     */
-    public static function getDestinations(): iterable
-    {
-        yield 'Canada' => [
-            new Destination('CA', 'H0H0H0'),
-            '<destination><domestic><postal-code>H0H0H0</postal-code></domestic></destination>',
+        yield 'Missing expected transit time' => [
+            XmlFixture::withoutElement($xml, 'expected-transit-time'),
+            'expectedTransitTimeDays',
+            null,
         ];
-        yield 'US' => [
-            new Destination('US', '12345'),
-            '<destination><united-states><zip-code>12345</zip-code></united-states></destination>',
+        yield 'Empty expected transit time' => [
+            XmlFixture::withEmptyElement($xml, 'expected-transit-time'),
+            'expectedTransitTimeDays',
+            null,
         ];
-        yield 'International with postal code' => [
-            new Destination('AQ', 'A1B2C3D4'),
-            '<destination><international><country-code>AQ</country-code><postal-code>A1B2C3D4</postal-code></international></destination>',
+        yield 'Missing expected delivery date' => [
+            XmlFixture::withoutElement($xml, 'expected-delivery-date'),
+            'expectedDeliveryDate',
+            null,
         ];
-        yield 'International without postal code' => [
-            new Destination('AQ'),
-            '<destination><international><country-code>AQ</country-code></international></destination>',
+        yield 'Empty expected delivery date' => [
+            XmlFixture::withEmptyElement($xml, 'expected-delivery-date'),
+            'expectedDeliveryDate',
+            null,
         ];
     }
+    // endregion
 
-    public function testOriginPostalCodeIsNormalized(): void
-    {
-        $request = $this->getSentRequestBody(new Destination('CA', 'H0H0H0'), new Parcel(500), ' h0h-0h0 ');
-        $sentXml = $request->saveXML($request->getElementsByTagName('origin-postal-code')->item(0));
-        self::assertIsString($sentXml);
-        self::assertXmlStringEqualsXmlString('<origin-postal-code>H0H0H0</origin-postal-code>', $sentXml);
-    }
-
-    public function testSendsExpectedMailingDate(): void
-    {
-        $requestBody = (string) $this->getRatingTransaction(
-            FixtureFile::load('DevProgram/get-rates.xml'),
-            expectedMailingDate: new \DateTimeImmutable('2026-12-01', new \DateTimeZone('UTC')),
-        )['request']->getBody();
-        self::assertStringContainsString('<expected-mailing-date>2026-12-01</expected-mailing-date>', $requestBody);
-    }
-
-    public function testOmitExpectedMailingDateIfNotProvided(): void
-    {
-        $requestBody = (string) $this->getRatingTransaction(
-            FixtureFile::load('DevProgram/get-rates.xml'),
-        )['request']->getBody();
-        self::assertStringNotContainsString('<expected-mailing-date>', $requestBody);
-    }
-
+    // region Tests for ::formatDecimal()
     #[DataProvider('getValidFormatDecimalInputs')]
     public function testFormatDecimal(int $value, int $decimalPlaces, string $expectedValue): void
     {
@@ -310,33 +336,9 @@ final class RatingClientTest extends TestCase
         yield 'Negative decimal places' => [123, -1];
         yield 'Zero decimal places' => [123, 0];
     }
+    // endregion
 
-    #[DataProvider('getParcelCharacteristics')]
-    public function testSendsParcelCharacteristics(int $weightGrams, ?int $lengthMm, ?int $widthMm, ?int $heightMm, string $expectedXml): void
-    {
-        $request = $this->getSentRequestBody(new Destination('CA', 'H0H0H0'), new Parcel($weightGrams, $lengthMm, $widthMm, $heightMm));
-        $sentXml = $request->saveXML($request->getElementsByTagName('parcel-characteristics')->item(0));
-        self::assertIsString($sentXml);
-        self::assertXmlStringEqualsXmlString($expectedXml, $sentXml);
-    }
-
-    /**
-     * @return iterable<string, array{int, int|null, int|null, int|null, string}>
-     */
-    public static function getParcelCharacteristics(): iterable
-    {
-        yield 'Weight only' => [
-            500,
-            null, null, null,
-            '<parcel-characteristics><weight>0.500</weight></parcel-characteristics>',
-        ];
-        yield 'Include unsorted dimensions' => [
-            500,
-            654, 321, 9999,
-            '<parcel-characteristics><weight>0.500</weight><dimensions><length>999.9</length><width>65.4</width><height>32.1</height></dimensions></parcel-characteristics>',
-        ];
-    }
-
+    // region Tests for ::convertDollarsToCents()
     #[DataProvider('getValidFormatDollarToCentsAmounts')]
     public function testValidFormatDollarToCentsAmounts(string $value, int $expectedValue): void
     {
@@ -375,7 +377,11 @@ final class RatingClientTest extends TestCase
         yield 'Negative' => ['-12.34'];
         yield 'Letters' => ['A1.23'];
     }
+    // endregion
 
+    /**
+     * Build DevProgram rating client with defaults.
+     */
     private function rating(callable $handler): RatingClient
     {
         return new RatingClient(
@@ -388,33 +394,11 @@ final class RatingClientTest extends TestCase
     }
 
     /**
-     * Get rating response from provided XML.
+     * Run getRates() with defaults and return full transaction with result.
      *
-     * @return list<PriceQuote>
-     */
-    private function getRatingResponse(string $xml, int $statusCode = 200): array
-    {
-        return $this->getRatingTransaction($xml, $statusCode)['result'];
-    }
-
-    /**
-     * Get the XML request body from a getRates() call.
-     */
-    private function getSentRequestBody(Destination $destination, Parcel $parcel, string $originPostalCode = 'H0H0H0'): \DOMDocument
-    {
-        $doc = new \DOMDocument();
-        $requestBody = $this->getRatingTransaction(
-            FixtureFile::load('DevProgram/get-rates.xml'),
-            200,
-            $originPostalCode,
-            $destination,
-            $parcel,
-        )['request']->getBody();
-        $doc->loadXML((string) $requestBody);
-        return $doc;
-    }
-
-    /**
+     * @param list<ShipmentOption> $shipmentOptions
+     * @param list<string> $serviceCodes
+     *
      * @return array{
      *     request: RequestInterface,
      *     response: ResponseInterface|null,
@@ -423,14 +407,20 @@ final class RatingClientTest extends TestCase
      *     result: list<PriceQuote>,
      * }
      */
-    private function getRatingTransaction(
-        string $xml,
+    private function getRatesTransaction(
+        ?string $xml = null,
         int $statusCode = 200,
         string $originPostalCode = 'H0H0H0',
         Destination $destination = new Destination('CA', 'H0H0H0'),
         Parcel $parcel = new Parcel(500),
+        array $shipmentOptions = [],
+        array $serviceCodes = [],
         ?\DateTimeImmutable $expectedMailingDate = null,
     ): array {
+        if ($xml === null) {
+            $xml = FixtureFile::load('DevProgram/get-rates.xml');
+        }
+
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
             new Response($statusCode, [], $xml),
@@ -441,7 +431,9 @@ final class RatingClientTest extends TestCase
             $originPostalCode,
             $destination,
             $parcel,
-            expectedMailingDate: $expectedMailingDate,
+            $shipmentOptions,
+            $serviceCodes,
+            $expectedMailingDate,
         );
         $firstTransaction = $historyContainer[0] ?? throw new \LogicException('No request sent.');
         $firstTransaction['result'] = $result;

@@ -15,6 +15,7 @@ use Psr\Log\LogLevel;
 #[Group('Logging')]
 final class ContextLoggerTest extends TestCase
 {
+    // region Tests for ::log()
     public function testContextIsAdded(): void
     {
         $spyLogger = new SpyLogger();
@@ -50,7 +51,9 @@ final class ContextLoggerTest extends TestCase
         (new ContextLogger($spyLogger))->log(LogLevel::DEBUG, 'test message');
 
         $record = $spyLogger->sole();
+
         self::assertSame(LogLevel::DEBUG, $record->level);
         self::assertSame('test message', $record->message);
     }
+    // endregion
 }
