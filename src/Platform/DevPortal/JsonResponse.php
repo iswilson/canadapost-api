@@ -44,8 +44,14 @@ final class JsonResponse
     {
         $data = self::toArray($response);
 
-        // Response must be a list and each item must contain expected key.
-        if (!array_is_list($data) || count(array_column($data, $expectedKey)) !== count($data)) {
+        // Test app returns a single object instead of a list on some endpoints,
+        // accept both by adding a wrapper.
+        if (!array_is_list($data)) {
+            $data = [$data];
+        }
+
+        // Each item must contain expected key.
+        if (count(array_column($data, $expectedKey)) !== count($data)) {
             throw new CanadaPostException(
                 sprintf(
                     'Canada Post API returned valid JSON but required structure is missing,'

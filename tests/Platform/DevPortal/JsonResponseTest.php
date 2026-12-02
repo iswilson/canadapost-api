@@ -85,12 +85,30 @@ final class JsonResponseTest extends TestCase
         JsonResponse::toItems(new Response(body: $json), 'name');
     }
 
-    public function testToItemsWithValidNonListResponse(): void
+    public function testToItemsWithValidSingleObject(): void
     {
-        $json = FixtureFile::load('DevPortal/oauth2-token.json');
+        $json = <<<'JSON'
+            {
+                "name": "TEST1",
+                "description": "Test item 1"
+            }
+        JSON;
+        $items = JsonResponse::toItems(new Response(body: $json), 'name');
+        self::assertCount(1, $items);
+        self::assertSame('TEST1', $items[0]['name']);
+    }
+
+    public function testToItemsWithSingleObjectMissingKey(): void
+    {
+        $json = <<<'JSON'
+            {
+
+                "description": "Test item 1"
+            }
+        JSON;
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('structure is missing');
-        JsonResponse::toItems(new Response(body: $json), 'access_token');
+        JsonResponse::toItems(new Response(body: $json), 'name');
     }
     // endregion
 
