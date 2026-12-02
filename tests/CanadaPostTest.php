@@ -25,10 +25,15 @@ final class CanadaPostTest extends TestCase
     {
         $history = [];
         $handlerStack = $this->handlerStack($history, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
-        CanadaPost::devProgram(TestValues::USERNAME, TestValues::PASSWORD, '123456789', handler: $handlerStack)
+        CanadaPost::devProgram(
+            TestValues::USERNAME,
+            TestValues::PASSWORD,
+            TestValues::CUSTOMER_NUMBER,
+            handler: $handlerStack,
+        )
             ->rating()
             ->getRates('H0H0H0', new Destination('CA', 'H0H0H0'), new Parcel(500));
 
@@ -44,13 +49,13 @@ final class CanadaPostTest extends TestCase
     {
         $history = [];
         $handlerStack = $this->handlerStack($history, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         CanadaPost::devProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
             timeout: 5,
             handler: $handlerStack,
         )

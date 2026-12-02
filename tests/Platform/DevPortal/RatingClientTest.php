@@ -15,6 +15,7 @@ use iswilson\CanadaPost\Rating\PriceQuote;
 use iswilson\CanadaPost\Rating\ShipmentOption;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
 use iswilson\CanadaPost\Tests\Support\JsonFixture;
+use iswilson\CanadaPost\Tests\Support\TestValues;
 use iswilson\CanadaPost\Tests\Support\Traits\HttpMockHandlerTrait;
 use PHPUnit\Framework\Attributes\CoversClass;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -401,7 +402,7 @@ final class RatingClientTest extends TestCase
     {
         return new RatingClient(
             new Transport('https://localhost', ['handler' => $handler]),
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
         );
     }
 

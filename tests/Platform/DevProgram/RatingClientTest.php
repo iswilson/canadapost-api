@@ -47,7 +47,7 @@ final class RatingClientTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         $this->rating($handlerStack)->getRates(
@@ -67,7 +67,7 @@ final class RatingClientTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         $this->rating($handlerStack)->getRates(
@@ -93,7 +93,7 @@ final class RatingClientTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         $this->rating($handlerStack)->getRates(
@@ -113,7 +113,7 @@ final class RatingClientTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         $this->rating($handlerStack)->getRates(
@@ -383,7 +383,7 @@ final class RatingClientTest extends TestCase
                 'https://localhost',
                 ['handler' => $handler, 'auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
             ),
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
         );
     }
 

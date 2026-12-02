@@ -29,14 +29,14 @@ final class DevProgramTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Username is a required');
-        new DevProgram('', TestValues::PASSWORD, '123456789', null, true);
+        new DevProgram('', TestValues::PASSWORD, TestValues::CUSTOMER_NUMBER, null, true);
     }
 
     public function testPasswordIsRequired(): void
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Password is a required');
-        new DevProgram(TestValues::USERNAME, '', '123456789', null, true);
+        new DevProgram(TestValues::USERNAME, '', TestValues::CUSTOMER_NUMBER, null, true);
     }
 
     public function testCustomerNumberIsRequired(): void
@@ -68,7 +68,7 @@ final class DevProgramTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Contract ID is invalid');
-        new DevProgram(TestValues::USERNAME, TestValues::PASSWORD, '123456789', $contractId, true);
+        new DevProgram(TestValues::USERNAME, TestValues::PASSWORD, TestValues::CUSTOMER_NUMBER, $contractId, true);
     }
 
     /**
@@ -76,7 +76,7 @@ final class DevProgramTest extends TestCase
      */
     public static function getInvalidContractIds(): iterable
     {
-        yield 'Too long' => ['12345678901'];
+        yield 'Too long' => ['09876543210'];
         yield 'Has letters' => ['A1B2C3D4'];
     }
 
@@ -84,13 +84,13 @@ final class DevProgramTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         $platform = new DevProgram(
             ' ' . TestValues::USERNAME . ' ',
             ' ' . TestValues::PASSWORD . ' ',
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
             null,
             true,
             handler: $handlerStack,
@@ -107,14 +107,14 @@ final class DevProgramTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         $platform = new DevProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            ' 123456789 ',
-            ' 987654321 ',
+            '  ' . TestValues::CUSTOMER_NUMBER . '   ',
+            '  ' . TestValues::CONTRACT_ID . '   ',
             true,
             handler: $handlerStack,
         );
@@ -122,8 +122,14 @@ final class DevProgramTest extends TestCase
 
         $body = new \DOMDocument();
         $body->loadXML((string) $request->getBody());
-        self::assertSame('123456789', $body->getElementsByTagName('customer-number')->item(0)?->textContent);
-        self::assertSame('987654321', $body->getElementsByTagName('contract-id')->item(0)?->textContent);
+        self::assertSame(
+            TestValues::CUSTOMER_NUMBER,
+            $body->getElementsByTagName('customer-number')->item(0)?->textContent,
+        );
+        self::assertSame(
+            TestValues::CONTRACT_ID,
+            $body->getElementsByTagName('contract-id')->item(0)?->textContent,
+        );
     }
 
     #[DataProvider('getEmptyOrNullContractIds')]
@@ -131,13 +137,13 @@ final class DevProgramTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         $platform = new DevProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
             $contractId,
             true,
             handler: $handlerStack,
@@ -163,13 +169,13 @@ final class DevProgramTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         $platform = new DevProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
             null,
             true,
             handler: $handlerStack,
@@ -183,13 +189,13 @@ final class DevProgramTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
         ]);
 
         $platform = new DevProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
             null,
             false,
             handler: $handlerStack,

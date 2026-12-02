@@ -181,11 +181,11 @@ final class RedactingMessageFormatterTest extends TestCase
         $spyLogger = new SpyLogger();
         $this->getSentXmlRatingRequest($spyLogger, new Destination('AQ'));
         self::assertStringContainsString(
-            '<customer-number>12345789</customer-number>',
+            '<customer-number>' . TestValues::CUSTOMER_NUMBER . '</customer-number>',
             $spyLogger->sole(LogType::Request)->message,
         );
         self::assertStringContainsString(
-            '<contract-id>135792468</contract-id>',
+            '<contract-id>' . TestValues::CONTRACT_ID . '</contract-id>',
             $spyLogger->sole(LogType::Request)->message,
         );
         self::assertStringContainsString(
@@ -202,10 +202,22 @@ final class RedactingMessageFormatterTest extends TestCase
     {
         $spyLogger = new SpyLogger();
         $this->getSentJsonRatingRequest($spyLogger, new Destination('AQ'));
-        self::assertStringContainsString('"customerNumber":"12345789"', $spyLogger->sole(LogType::Request)->message);
-        self::assertStringContainsString('"contractId":"135792468"', $spyLogger->sole(LogType::Request)->message);
-        self::assertStringContainsString('"originPostalCode":"K1A0B1"', $spyLogger->sole(LogType::Request)->message);
-        self::assertStringContainsString('"countryCode":"AQ"', $spyLogger->sole(LogType::Request)->message);
+        self::assertStringContainsString(
+            '"customerNumber":"' . TestValues::CUSTOMER_NUMBER . '"',
+            $spyLogger->sole(LogType::Request)->message,
+        );
+        self::assertStringContainsString(
+            '"contractId":"' . TestValues::CONTRACT_ID . '"',
+            $spyLogger->sole(LogType::Request)->message,
+        );
+        self::assertStringContainsString(
+            '"originPostalCode":"K1A0B1"',
+            $spyLogger->sole(LogType::Request)->message,
+        );
+        self::assertStringContainsString(
+            '"countryCode":"AQ"',
+            $spyLogger->sole(LogType::Request)->message,
+        );
     }
 
     private function getSentXmlRatingRequest(
@@ -220,8 +232,8 @@ final class RedactingMessageFormatterTest extends TestCase
         CanadaPost::devProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            '12345789',
-            '135792468',
+            TestValues::CUSTOMER_NUMBER,
+            TestValues::CONTRACT_ID,
             logger: $logger,
             handler: $handlerStack,
         )
@@ -246,8 +258,8 @@ final class RedactingMessageFormatterTest extends TestCase
 
         CanadaPost::devPortal(
             TestValues::ACCESS_TOKEN,
-            '12345789',
-            '135792468',
+            TestValues::CUSTOMER_NUMBER,
+            TestValues::CONTRACT_ID,
             logger: $logger,
             handler: $handlerStack,
         )
@@ -271,8 +283,8 @@ final class RedactingMessageFormatterTest extends TestCase
         CanadaPost::devProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            '12345789',
-            '135792468',
+            TestValues::CUSTOMER_NUMBER,
+            TestValues::CONTRACT_ID,
             logger: $logger,
             handler: $handlerStack,
         )
@@ -291,13 +303,11 @@ final class RedactingMessageFormatterTest extends TestCase
 
         CanadaPost::devPortal(
             TestValues::ACCESS_TOKEN,
-            '12345789',
-            '135792468',
+            TestValues::CUSTOMER_NUMBER,
+            TestValues::CONTRACT_ID,
             logger: $logger,
             handler: $handlerStack,
-        )
-            ->tracking()
-            ->getSummary('ABCDEF1234567890');
+        )->tracking()->getSummary('ABCDEF1234567890');
 
         return $historyContainer[0]['request'];
     }

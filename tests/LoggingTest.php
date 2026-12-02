@@ -45,18 +45,18 @@ final class LoggingTest extends TestCase
     {
         $spyLogger = new SpyLogger();
         $mock = new MockHandler([
-            new Response(200, [], FixtureFile::load('DevProgram/get-tracking-summary.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-tracking-summary.xml')),
         ]);
         $handlerStack = HandlerStack::create($mock);
 
         CanadaPost::devProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
             logger: $spyLogger,
             handler: $handlerStack,
         )->tracking()->getSummary(
-            '1234567890123456',
+            'ABCDEF1234567890',
         );
 
         self::assertCount(2, $spyLogger->records());
@@ -72,24 +72,24 @@ final class LoggingTest extends TestCase
         $platform = CanadaPost::devProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
             logger: $spyLogger,
             handler: $handlerStack,
         );
 
-        $mock->append(new Response(200, [], FixtureFile::load('DevProgram/get-tracking-summary.xml')));
+        $mock->append(new Response(body: FixtureFile::load('DevProgram/get-tracking-summary.xml')));
         $platform->tracking()->getSummary(
-            '1234567890123456',
+            'ABCDEF1234567890',
         );
 
-        $mock->append(new Response(200, [], FixtureFile::load('DevProgram/get-rates.xml')));
+        $mock->append(new Response(body: FixtureFile::load('DevProgram/get-rates.xml')));
         $platform->rating()->getRates(
             'H0H0H0',
             new Destination('CA', 'H0H0H0'),
             new Parcel(500),
         );
 
-        $mock->append(new Response(200, [], FixtureFile::load('DevProgram/get-service-info.xml')));
+        $mock->append(new Response(body: FixtureFile::load('DevProgram/get-service-info.xml')));
         $platform->serviceInfo()->getServiceInfo();
 
         self::assertCount(6, $spyLogger->records());
@@ -116,7 +116,7 @@ final class LoggingTest extends TestCase
         return CanadaPost::devProgram(
             TestValues::USERNAME,
             TestValues::PASSWORD,
-            '123456789',
+            TestValues::CUSTOMER_NUMBER,
             logger: $logger,
             handler: $handlerStack,
         )->rating()->getRates(

@@ -21,7 +21,7 @@ final class JsonResponseTest extends TestCase
 {
     private const string TEST_JSON = <<<'JSON'
         {
-            "pin": 1234567890123456,
+            "pin": "ABCDEF1234567890",
             "serviceName": "Xpresspost",
             "mailedOnDate": "2026-12-22",
             "eventDateTime": "2026-12-25T07:00:00.000Z"
@@ -75,9 +75,9 @@ final class JsonResponseTest extends TestCase
     {
         $json = <<<'JSON'
             [
-                { "name":  "TEST1", "description": "Test item 1" },
+                { "name": "TEST1", "description": "Test item 1" },
                 { "description": "Test item 2" },
-                { "name":  "TEST3", "description": "Test item 3" }
+                { "name": "TEST3", "description": "Test item 3" }
             ]
         JSON;
         $this->expectException(CanadaPostException::class);
@@ -254,7 +254,7 @@ final class JsonResponseTest extends TestCase
 
     // region Tests for ::extractText()
     #[DataProvider('getValidExtractTextValues')]
-    public function testExtractWithValidValue(mixed $value, ?string $expectedValue): void
+    public function testExtractTextWithValidValue(mixed $value, ?string $expectedValue): void
     {
         $json = JsonFixture::withFieldEqualTo(self::TEST_JSON, $value, 'serviceName');
         $text = JsonResponse::extractText(JsonFixture::load($json), 'serviceName');

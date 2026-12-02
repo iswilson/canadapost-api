@@ -46,6 +46,7 @@ final class TrackingClientTest extends TestCase
         yield '12 characters' => ['AB1234567890', 'AB1234567890'];
         yield '13 characters' => ['ABC1234567890', 'ABC1234567890'];
         yield '16 characters' => ['ABCDEF1234567890', 'ABCDEF1234567890'];
+        yield '16 digits' => ['1234567890123456', '1234567890123456'];
         yield 'Lowercase' => ['abcdef1234567890', 'ABCDEF1234567890'];
         yield 'Has padding' => ['  ABCDEF1234567890   ', 'ABCDEF1234567890'];
     }
@@ -79,7 +80,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], $xml),
+            new Response(body: $xml),
         ]);
 
         $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
@@ -104,7 +105,7 @@ final class TrackingClientTest extends TestCase
         $xml = FixtureFile::load('DevProgram/get-tracking-summary.xml');
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], XmlFixture::withElementText($xml, 'mailed-on-date', '2026-01-01')),
+            new Response(body: XmlFixture::withElementText($xml, 'mailed-on-date', '2026-01-01')),
         ]);
 
         $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
@@ -136,7 +137,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], $xml),
+            new Response(body: $xml),
         ]);
 
         $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
@@ -165,7 +166,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], $xml),
+            new Response(body: $xml),
         ]);
 
         $this->expectException(CanadaPostException::class);
@@ -179,7 +180,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], XmlFixture::withoutElement($xml, 'pin')),
+            new Response(body: XmlFixture::withoutElement($xml, 'pin')),
         ]);
 
         $this->expectException(CanadaPostException::class);
@@ -193,7 +194,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], XmlFixture::withEmptyElement($xml, 'pin')),
+            new Response(body: XmlFixture::withEmptyElement($xml, 'pin')),
         ]);
 
         $this->expectException(CanadaPostException::class);
@@ -214,7 +215,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(404, [], $xml),
+            new Response(404, body: $xml),
         ]);
 
         try {
@@ -232,7 +233,7 @@ final class TrackingClientTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(400, [], FixtureFile::load('DevProgram/error-multiple.xml')),
+            new Response(400, body: FixtureFile::load('DevProgram/error-multiple.xml')),
         ]);
 
         try {
@@ -250,7 +251,7 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], XmlFixture::withElementText($xml, 'delivery-option-completed-ind', '3')),
+            new Response(body: XmlFixture::withElementText($xml, 'delivery-option-completed-ind', '3')),
         ]);
 
         $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
@@ -271,7 +272,7 @@ final class TrackingClientTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevProgram/get-tracking-summary.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-tracking-summary.xml')),
         ]);
 
         $this->tracking($handlerStack)->getSummary($pin);

@@ -44,9 +44,9 @@ final class TrackingClientTest extends TestCase
     {
         yield '12 characters' => ['AB1234567890', 'AB1234567890'];
         yield '13 characters' => ['ABC1234567890', 'ABC1234567890'];
-        yield '16 characters' => ['1234567890123456', '1234567890123456'];
+        yield '16 characters' => ['ABCDEF1234567890', 'ABCDEF1234567890'];
         yield 'Lowercase' => ['abcdef1234567890', 'ABCDEF1234567890'];
-        yield 'Has padding' => ['  1234567890123456   ', '1234567890123456'];
+        yield 'Has padding' => ['  ABCDEF1234567890   ', 'ABCDEF1234567890'];
     }
 
     #[DataProvider('getInvalidPins')]
@@ -74,15 +74,13 @@ final class TrackingClientTest extends TestCase
 
     public function testFullSummary(): void
     {
-        $json = FixtureFile::load('DevPortal/tracking-v1-pins.json');
-
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], $json),
+            new Response(body: FixtureFile::load('DevPortal/tracking-v1-pins.json')),
         ]);
 
-        $pinSummary = $this->tracking($handlerStack)->getSummary('1234567890123456');
-        self::assertSame('1234567890123456', $pinSummary->pin);
+        $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
+        self::assertSame('ABCDEF1234567890', $pinSummary->pin);
         self::assertSame('H0H', $pinSummary->originPostalId);
         self::assertSame('K1A', $pinSummary->destinationPostalId);
         self::assertSame('ON', $pinSummary->destinationProvince);
@@ -109,7 +107,7 @@ final class TrackingClientTest extends TestCase
         $json = <<<'JSON'
             [
                 {
-                    "pin": 1234567890123456,
+                    "pin": "ABCDEF1234567890",
                     "originPostalId": "",
                     "destinationPostalId": "",
                     "destinationProvince": "",
@@ -132,11 +130,11 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], $json),
+            new Response(body: $json),
         ]);
 
-        $pinSummary = $this->tracking($handlerStack)->getSummary('1234567890123456');
-        self::assertSame('1234567890123456', $pinSummary->pin);
+        $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
+        self::assertSame('ABCDEF1234567890', $pinSummary->pin);
         self::assertNull($pinSummary->originPostalId);
         self::assertNull($pinSummary->destinationPostalId);
         self::assertNull($pinSummary->destinationProvince);
@@ -156,12 +154,12 @@ final class TrackingClientTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], '[]'),
+            new Response(body: '[]'),
         ]);
 
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('empty tracking summary');
-        $this->tracking($handlerStack)->getSummary('1234567890123456');
+        $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
     }
 
     public function testMissingPin(): void
@@ -170,12 +168,12 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], JsonFixture::withoutField($json, 0, 'pin')),
+            new Response(body: JsonFixture::withoutField($json, 0, 'pin')),
         ]);
 
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('required structure is missing, expected a list of objects each containing pin');
-        $this->tracking($handlerStack)->getSummary('1234567890123456');
+        $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
     }
 
     public function testEmptyPin(): void
@@ -184,12 +182,12 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], JsonFixture::withEmptyField($json, 0, 'pin')),
+            new Response(body: JsonFixture::withEmptyField($json, 0, 'pin')),
         ]);
 
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('empty PIN');
-        $this->tracking($handlerStack)->getSummary('1234567890123456');
+        $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
     }
 
     public function testPinSummaryErrorField(): void
@@ -197,7 +195,7 @@ final class TrackingClientTest extends TestCase
         $json = <<<'JSON'
             [
                 {
-                    "pin": 1234567890123456,
+                    "pin": "ABCDEF1234567890",
                     "error": {
                       "code": "TEST",
                       "descEn": "Test error.",
@@ -209,12 +207,12 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], $json),
+            new Response(body: $json),
         ]);
 
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('error for the PIN');
-        $this->tracking($handlerStack)->getSummary('1234567890123456');
+        $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
     }
 
     public function testPinNotFoundError(): void
@@ -234,11 +232,11 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(404, [], $json),
+            new Response(404, body: $json),
         ]);
 
         try {
-            $this->tracking($handlerStack)->getSummary('1234567890123456');
+            $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
             self::fail('Expected NotFoundException exception to be thrown.');
         } catch (NotFoundException $e) {
             self::assertStringContainsString('no tracking history', $e->getMessage());
@@ -252,11 +250,11 @@ final class TrackingClientTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(400, [], FixtureFile::load('DevPortal/error-validation.json')),
+            new Response(400, body: FixtureFile::load('DevPortal/error-validation.json')),
         ]);
 
         try {
-            $this->tracking($handlerStack)->getSummary('1234567890123456');
+            $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
             self::fail('Expected CanadaPostException exception to be thrown.');
         } catch (CanadaPostException $e) {
             self::assertStringContainsString('request failed', $e->getMessage());
@@ -270,10 +268,10 @@ final class TrackingClientTest extends TestCase
 
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], JsonFixture::withFieldEqualTo($json, '3', 0, 'deliveryOptionCompletedInd')),
+            new Response(body: JsonFixture::withFieldEqualTo($json, '3', 0, 'deliveryOptionCompletedInd')),
         ]);
 
-        $pinSummary = $this->tracking($handlerStack)->getSummary('1234567890123456');
+        $pinSummary = $this->tracking($handlerStack)->getSummary('ABCDEF1234567890');
         self::assertNull($pinSummary->deliveryOptionCompletedInd);
     }
 
@@ -288,7 +286,7 @@ final class TrackingClientTest extends TestCase
     {
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [
-            new Response(200, [], FixtureFile::load('DevPortal/tracking-v1-pins.json')),
+            new Response(body: FixtureFile::load('DevPortal/tracking-v1-pins.json')),
         ]);
 
         $this->tracking($handlerStack)->getSummary($pin);

@@ -8,6 +8,8 @@ use GuzzleHttp\Psr7\Response;
 use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Platform\DevPortal\DevPortal;
+use iswilson\CanadaPost\Rating\Destination;
+use iswilson\CanadaPost\Rating\Parcel;
 use iswilson\CanadaPost\Tests\Support\Doubles\SpyLogger;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
 use iswilson\CanadaPost\Tests\Support\TestValues;
@@ -28,7 +30,7 @@ final class DevPortalTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Access token is a required');
-        new DevPortal('    ', '123456789', null);
+        new DevPortal('    ', TestValues::CUSTOMER_NUMBER, null);
     }
 
     public function testCustomerNumberIsRequired(): void
@@ -60,7 +62,7 @@ final class DevPortalTest extends TestCase
     {
         $this->expectException(InvalidArgumentException::class);
         $this->expectExceptionMessage('Contract ID is invalid');
-        new DevPortal(TestValues::ACCESS_TOKEN, '123456789', $contractId);
+        new DevPortal(TestValues::ACCESS_TOKEN, TestValues::CUSTOMER_NUMBER, $contractId);
     }
 
     /**
@@ -159,16 +161,67 @@ final class DevPortalTest extends TestCase
     }
     // endregion
 
-    // region Tests for ::serviceInfo()
+    // region Tests for ::rating()
+    public function testCustomerNumberAndContractIdAreNormalizedAndPresent(): void
+    {
+        $json = FixtureFile::load('DevPortal/rating-v1-prices.json');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
+
+        (new DevPortal(
+            TestValues::ACCESS_TOKEN,
+            '  ' . TestValues::CUSTOMER_NUMBER . '   ',
+            '  ' . TestValues::CONTRACT_ID . '   ',
+            handler: $handlerStack,
+        ))->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
+
+        $requestBody = (string) $historyContainer[0]['request']->getBody();
+        self::assertStringContainsString('"customerNumber":"' . TestValues::CUSTOMER_NUMBER . '"', $requestBody);
+        self::assertStringContainsString('"contractId":"' . TestValues::CONTRACT_ID . '"', $requestBody);
+    }
+
+    #[DataProvider('getEmptyOrNullContractIds')]
+    public function testContractIdIsAbsentIfEmptyOrNull(?string $contractId): void
+    {
+        $json = FixtureFile::load('DevPortal/rating-v1-prices.json');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
+
+        (new DevPortal(
+            TestValues::ACCESS_TOKEN,
+            TestValues::CUSTOMER_NUMBER,
+            $contractId,
+            handler: $handlerStack,
+        ))->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
+
+        $requestBody = (string) $historyContainer[0]['request']->getBody();
+        self::assertStringNotContainsString('"contractId"', $requestBody);
+    }
+
+    /**
+     * @return iterable<string, array{string|null}>
+     */
+    public static function getEmptyOrNullContractIds(): iterable
+    {
+        yield 'Empty' => [''];
+        yield 'Null' => [null];
+        yield 'All spaces' => ['   '];
+    }
+    // endregion
+
+    // region Tests for access tokens via ::serviceInfo()
     public function testRequestUsesAccessToken(): void
     {
         $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
 
-        (new DevPortal(TestValues::ACCESS_TOKEN, '123456789', null, handler: $handlerStack))
-            ->serviceInfo()
-            ->getServiceInfo();
+        (new DevPortal(
+            TestValues::ACCESS_TOKEN,
+            TestValues::CUSTOMER_NUMBER,
+            null,
+            handler: $handlerStack,
+        ))->serviceInfo()->getServiceInfo();
 
         $request = $historyContainer[0]['request'];
         self::assertSame('Bearer ' . TestValues::ACCESS_TOKEN, $request->getHeaderLine('Authorization'));
@@ -181,9 +234,13 @@ final class DevPortalTest extends TestCase
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
 
-        (new DevPortal(TestValues::ACCESS_TOKEN, '123456789', null, logger: $spyLogger, handler: $handlerStack))
-            ->serviceInfo()
-            ->getServiceInfo();
+        (new DevPortal(
+            TestValues::ACCESS_TOKEN,
+            TestValues::CUSTOMER_NUMBER,
+            null,
+            logger: $spyLogger,
+            handler: $handlerStack,
+        ))->serviceInfo()->getServiceInfo();
 
         self::assertCount(2, $spyLogger->records());
         foreach ($spyLogger->records() as $record) {
