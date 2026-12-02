@@ -77,7 +77,7 @@ final readonly class RedactingMessageFormatter implements MessageFormatterInterf
         // Redact sensitive XML elements.
         $elements = implode('|', self::REDACTED_XML_ELEMENTS);
         $message = (string) preg_replace(
-            '#<('. $elements .')>[^<]*</\\1>#',
+            '#<(' . $elements . ')>[^<]*</\\1>#',
             '<$1>' . self::REDACTED_MESSAGE . '</$1>',
             $message,
         );

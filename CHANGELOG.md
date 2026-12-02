@@ -3,11 +3,18 @@
 ## [Unreleased]
 
 ### Added
+- Support for the Canada Post Developer Portal (JSON) alongside existing Developer Program (XML) platform.
+    - Use `CanadaPost::getDevPortalAccessToken()` to request an `AccessToken` using your Developer Portal app client ID and secret.
+    - Use `CanadaPost::devPortal()` with your access token to call `rating()`, `tracking()` and `serviceInfo()` endpoints.
+    - Tokens are not stored or refreshed by the library, and should be cached until they expire. Requests using expired tokens will fail with an HTTP 401 error code.
+- Sensitive fields are also redacted from JSON logs (similar to the XML platform).
 - HTTP request and response logs can be differentiated with new `LogType` enum, set in context under `LogType::CONTEXT_KEY`. HTTP request/response messages are split into sections by ERROR_SEPARATOR and BODY_SEPARATOR, with the body last.
 - `PriceQuote` includes `expectedTransitTimeDays` and `expectedDeliveryDate`.
 - Rating requests can include optional `expectedMailingDate` in `getRates()`.
 
 ### Changed
+- **BREAKING:** Moved `Platform\DevProgram\Transport` to `Platform\Transport`.
+- Platform client classes and their transport are marked `@internal`, use them via `CanadaPost` or their interfaces.
 - HTTP requests and responses are logged separately.
 - `LIBXML_NONET` flag is passed when parsing XML responses to disable network access.
 - Log middleware is now called `canadapost_api_log_request` and `canadapost_api_log_response` (was `canadapost_api_log`).
