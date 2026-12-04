@@ -82,10 +82,11 @@ final readonly class RedactingMessageFormatter implements MessageFormatterInterf
             $message,
         );
 
-        // Redact sensitive JSON fields.
+        // Redact sensitive JSON fields (string values, including escaped
+        // quotes).
         $fields = implode('|', self::REDACTED_JSON_FIELDS);
         return (string) preg_replace(
-            '#"(' . $fields . ')":"[^"]*"#',
+            '#"(' . $fields . ')":"(?:[^"\\\\]|\\\\.)*"#',
             '"$1":"' . self::REDACTED_MESSAGE . '"',
             $message,
         );

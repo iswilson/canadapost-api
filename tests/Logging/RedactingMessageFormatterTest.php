@@ -196,6 +196,15 @@ final class RedactingMessageFormatterTest extends TestCase
         yield 'Customer reference #2' => ['', $trackingResponse, 'customerRef2', 'testing456'];
     }
 
+    public function testJsonFieldWithEscapedQuoteIsFullyRedacted(): void
+    {
+        $message = $this->format(responseBody: '{"customerRef1":"before\"after","eventType":"INDUCTION"}');
+
+        self::assertStringContainsString('"customerRef1":"[REDACTED]"', $message);
+        self::assertStringNotContainsString('after', $message);
+        self::assertStringContainsString('"eventType":"INDUCTION"', $message);
+    }
+
     public function testOtherJsonFieldsAreNotRedacted(): void
     {
         $message = $this->format(JsonFixture::compact(<<<'JSON'
