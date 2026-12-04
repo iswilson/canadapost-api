@@ -150,6 +150,7 @@ final readonly class RatingClient implements RatingClientInterface
         try {
             return json_encode($data, JSON_THROW_ON_ERROR);
         } catch (\JsonException) {
+            // This should be unreachable, every value has been validated.
             throw new \LogicException('Failed to encode JSON data.');
         }
     }

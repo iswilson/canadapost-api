@@ -148,8 +148,8 @@ final class DestinationTest extends TestCase
     // endregion
 
     // region Tests for ::normalizeInternationalPostalCode()
-    #[DataProvider('getValidInternationalPostalCodes')]
-    public function testValidInternationalPostalCodes(?string $postalCode, ?string $expectedPostalCode): void
+    #[DataProvider('getInternationalPostalCodes')]
+    public function testInternationalPostalCodes(?string $postalCode, ?string $expectedPostalCode): void
     {
         $destination = new Destination('AQ', $postalCode);
 
@@ -159,7 +159,7 @@ final class DestinationTest extends TestCase
     /**
      * @return iterable<string, array{string|null, string|null}>
      */
-    public static function getValidInternationalPostalCodes(): iterable
+    public static function getInternationalPostalCodes(): iterable
     {
         yield 'Empty' => ['', null];
         yield 'Null' => [null, null];
@@ -168,6 +168,9 @@ final class DestinationTest extends TestCase
         yield 'Padded' => [' A1B2C3D4 ', 'A1B2C3D4'];
         yield 'Separator untouched' => ['A1B2-C3D4', 'A1B2-C3D4'];
         yield 'Whitespace' => ['     ', null];
+        yield 'Invalid UTF-8' => ["\xB1\x31", null];
+        yield 'Control character' => ["A\x01B", null];
+        yield 'Non-ASCII characters' => ['ÉÉÉ', null];
     }
     // endregion
 }

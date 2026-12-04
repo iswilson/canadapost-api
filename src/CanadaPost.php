@@ -16,6 +16,9 @@ use Psr\Log\LoggerInterface;
  */
 final class CanadaPost
 {
+    /**
+     * Prevent instantiation. This class only provides static methods.
+     */
     private function __construct() {}
 
     /**

@@ -47,6 +47,10 @@ final readonly class DevPortal
         if ($accessToken === '') {
             throw new InvalidArgumentException('Access token is a required field.');
         }
+        // @see https://www.rfc-editor.org/rfc/rfc6750.html#section-2.1
+        if (preg_match('/^[a-zA-Z0-9\-._~+\/]+=*$/', $accessToken) !== 1) {
+            throw new InvalidArgumentException('Access token contains invalid characters.');
+        }
 
         // Validate customer number.
         $this->customerNumber = trim($customerNumber);

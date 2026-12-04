@@ -6,6 +6,7 @@ namespace iswilson\CanadaPost\Tests\Platform;
 
 use GuzzleHttp\Client;
 use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Exception\InvalidArgumentException as GuzzleInvalidArgumentException;
 use GuzzleHttp\Handler\MockHandler;
 use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Psr7\Request;
@@ -208,9 +209,14 @@ final class TransportTest extends TestCase
 
     public function testInvalidGuzzleArguments(): void
     {
-        $this->expectException(\LogicException::class);
-        $mockResponse = new InvalidArgumentException('Invalid argument');
-        $this->captureHttpTransaction(mockResponse: $mockResponse);
+        $mockResponse = new GuzzleInvalidArgumentException();
+        try {
+            $this->captureHttpTransaction(mockResponse: $mockResponse);
+            self::fail('Expected LogicException exception to be thrown.');
+        } catch (\LogicException $e) {
+            self::assertSame('Invalid arguments passed to HTTP client.', $e->getMessage());
+            self::assertSame($mockResponse, $e->getPrevious());
+        }
     }
     // endregion
     // endregion

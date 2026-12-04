@@ -19,6 +19,9 @@
 - `LIBXML_NONET` flag is passed when parsing XML responses to disable network access.
 - Log middleware is now called `canadapost_api_log_request` and `canadapost_api_log_response` (was `canadapost_api_log`).
 
+### Fixed
+- International postal codes are now limited to letters, digits, spaces and hyphens. Other values are dropped.
+
 ## [0.6.1] - 2026-11-23
 
 ### Added

@@ -186,8 +186,7 @@ final class XmlResponse
         }
 
         // Cut anything smaller than a second.
-        $text = preg_replace('/(T\d{2}:\d{2}:\d{2})([\d.]?)+/', '$1', $text)
-            ?? throw new CanadaPostException('Canada Post API returned a malformed date.');
+        $text = preg_replace('/(T\d{2}:\d{2}:\d{2})([\d.]?)+/', '$1', $text) ?? $text;
 
         $date = \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $text);
         if ($date === false) {

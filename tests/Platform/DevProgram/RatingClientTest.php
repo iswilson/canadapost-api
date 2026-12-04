@@ -34,13 +34,18 @@ final class RatingClientTest extends TestCase
     // region Tests for ::getRates()
     public function testRequest(): void
     {
-        $request = $this->getRatesTransaction()['request'];
+        $request = $this->getRatesTransaction(contractId: TestValues::CONTRACT_ID)['request'];
 
         self::assertSame('POST', $request->getMethod());
         self::assertSame('/rs/ship/price', $request->getUri()->getPath());
         self::assertSame('application/vnd.cpc.ship.rate-v4+xml', $request->getHeaderLine('Content-Type'));
         self::assertSame('application/vnd.cpc.ship.rate-v4+xml', $request->getHeaderLine('Accept'));
         self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
+
+        self::assertStringContainsString(
+            '<contract-id>' . TestValues::CONTRACT_ID . '</contract-id>',
+            (string) $request->getBody(),
+        );
     }
     // endregion
 
@@ -57,6 +62,13 @@ final class RatingClientTest extends TestCase
         self::assertCount(2, $doc->getElementsByTagName('service-code'));
         self::assertSame('DOM.EP', $doc->getElementsByTagName('service-code')->item(0)?->textContent);
         self::assertSame('DOM.XP', $doc->getElementsByTagName('service-code')->item(1)?->textContent);
+    }
+
+    public function testInvalidServiceCode(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Unsupported service code');
+        $this->getRatesTransaction(serviceCodes: ['invalid']);
     }
 
     public function testOptionCodesAreNormalizedAndDeduplicated(): void
@@ -321,20 +333,21 @@ final class RatingClientTest extends TestCase
     }
 
     #[DataProvider('getInvalidFormatDecimalInputs')]
-    public function testInvalidFormatDecimal(int $value, int $decimalPlaces): void
+    public function testInvalidFormatDecimal(int $value, int $decimalPlaces, string $expectedExceptionMessage): void
     {
         $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage($expectedExceptionMessage);
         RatingClient::formatDecimal($value, $decimalPlaces);
     }
 
     /**
-     * @return iterable<string, array{int, int}>
+     * @return iterable<string, array{int, int, string}>
      */
     public static function getInvalidFormatDecimalInputs(): iterable
     {
-        yield 'Negative value' => [-1, 3];
-        yield 'Negative decimal places' => [123, -1];
-        yield 'Zero decimal places' => [123, 0];
+        yield 'Negative value' => [-1, 3, 'must not be negative'];
+        yield 'Negative decimal places' => [123, -1, 'must be greater than 0'];
+        yield 'Zero decimal places' => [123, 0, 'must be greater than 0'];
     }
     // endregion
 
@@ -382,7 +395,7 @@ final class RatingClientTest extends TestCase
     /**
      * Build DevProgram rating client with defaults.
      */
-    private function rating(callable $handler): RatingClient
+    private function rating(callable $handler, ?string $contractId = null): RatingClient
     {
         return new RatingClient(
             new Transport(
@@ -390,6 +403,7 @@ final class RatingClientTest extends TestCase
                 ['handler' => $handler, 'auth' => [TestValues::USERNAME, TestValues::PASSWORD]],
             ),
             TestValues::CUSTOMER_NUMBER,
+            $contractId,
         );
     }
 
@@ -410,6 +424,7 @@ final class RatingClientTest extends TestCase
     private function getRatesTransaction(
         ?string $xml = null,
         int $statusCode = 200,
+        ?string $contractId = null,
         string $originPostalCode = 'H0H0H0',
         Destination $destination = new Destination('CA', 'H0H0H0'),
         Parcel $parcel = new Parcel(500),
@@ -427,7 +442,7 @@ final class RatingClientTest extends TestCase
         ]);
 
         // Add key 'result' for response after it passed through send.
-        $result = $this->rating($handlerStack)->getRates(
+        $result = $this->rating($handlerStack, $contractId)->getRates(
             $originPostalCode,
             $destination,
             $parcel,

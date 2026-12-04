@@ -219,6 +219,7 @@ final readonly class RatingClient implements RatingClientInterface
 
         $xml = $doc->saveXML();
         if ($xml === false) {
+            // This should be unreachable.
             throw new \LogicException('Failed to build XML.');
         }
         return $xml;

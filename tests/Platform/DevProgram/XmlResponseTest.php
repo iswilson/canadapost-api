@@ -136,134 +136,132 @@ final class XmlResponseTest extends TestCase
     // endregion
 
     // region Tests for ::extractText()
-    public function testExtractedTextIsTrimmed(): void
+    public function testExtractTextIsTrimmed(): void
     {
-        $element = XmlFixture::loadFirstElement(<<<'EOF'
-            <tracking-summary>
-                <pin-summary>
-                    <origin-postal-id>  ON   </origin-postal-id>
-                </pin-summary>
-            </tracking-summary>
-        EOF, 'pin-summary');
-
-        $text = XmlResponse::extractText(
-            $element,
-            'origin-postal-id',
-        );
+        $text = XmlResponse::extractText($this->element('  ON   '), 'test');
 
         self::assertSame('ON', $text);
     }
 
-    public function testEmptyElement(): void
+    public function testExtractTextWithEmptyElement(): void
     {
-        $element = XmlFixture::loadFirstElement(<<<'EOF'
-            <tracking-summary>
-                <pin-summary>
-                    <origin-postal-id></origin-postal-id>
-                </pin-summary>
-            </tracking-summary>
-        EOF, 'pin-summary');
-
-        $text = XmlResponse::extractText(
-            $element,
-            'origin-postal-id',
-        );
+        $text = XmlResponse::extractText($this->element(''), 'test');
 
         self::assertNull($text);
     }
 
-    public function testMissingElement(): void
+    public function testExtractTextWithMissingElement(): void
     {
-        $element = XmlFixture::loadFirstElement(<<<'EOF'
-            <tracking-summary>
-                <pin-summary>
-                    <origin-postal-id></origin-postal-id>
-                </pin-summary>
-            </tracking-summary>
-        EOF, 'pin-summary');
+        $text = XmlResponse::extractText($this->element(), 'test');
 
-        $text = XmlResponse::extractText(
-            $element,
-            'destination-postal-id',
-        );
+        self::assertNull($text);
+    }
+    // endregion
+
+    // region Tests for ::extractTextOrEmpty()
+    public function testExtractTextOrEmptyIsTrimmed(): void
+    {
+        $text = XmlResponse::extractTextOrEmpty($this->element('  ON   '), 'test');
+
+        self::assertSame('ON', $text);
+    }
+
+    public function testExtractTextOrEmptyWithEmptyElement(): void
+    {
+        $text = XmlResponse::extractTextOrEmpty($this->element(''), 'test');
+
+        self::assertSame('', $text);
+    }
+
+    public function testExtractTextOrEmptyWithMissingElement(): void
+    {
+        $text = XmlResponse::extractTextOrEmpty($this->element(), 'test');
 
         self::assertNull($text);
     }
     // endregion
 
     // region Tests for ::extractInt()
-    public function testInvalidNumber(): void
+    public function testExtractIntWithValidNumber(): void
     {
-        $element = XmlFixture::loadFirstElement('<test><integer>H</integer></test>', 'test');
+        $int = XmlResponse::extractInt($this->element('5'), 'test');
+
+        self::assertSame(5, $int);
+    }
+
+    public function testExtractIntWithInvalidNumber(): void
+    {
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid number');
-        XmlResponse::extractInt($element, 'integer');
+        XmlResponse::extractInt($this->element('H'), 'test');
+    }
+
+    public function testExtractIntWithEmptyElement(): void
+    {
+        $int = XmlResponse::extractInt($this->element(''), 'test');
+
+        self::assertNull($int);
+    }
+
+    public function testExtractIntWithMissingElement(): void
+    {
+        $int = XmlResponse::extractInt($this->element(), 'test');
+
+        self::assertNull($int);
     }
     // endregion
 
     // region Tests for ::extractDateTime()
-    public function testMalformedDate(): void
+    public function testExtractDateTimeWithValidDateTime(): void
     {
-        $element = XmlFixture::loadFirstElement(<<<'EOF'
-            <tracking-summary>
-                <pin-summary>
-                    <mailed-on-date>not a date</mailed-on-date>
-                </pin-summary>
-            </tracking-summary>
-        EOF, 'pin-summary');
+        $datetime = XmlResponse::extractDateTime($this->element('2026-12-25'), 'test');
+
+        self::assertEquals(new \DateTimeImmutable('2026-12-25', new \DateTimeZone('UTC')), $datetime);
+    }
+
+    public function testExtractDateTimeWithMalformedDate(): void
+    {
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('malformed date');
-        XmlResponse::extractDateTime(
-            $element,
-            'mailed-on-date',
-        );
+        XmlResponse::extractDateTime($this->element('not-a-date'), 'test');
     }
 
-    public function testInvalidDate(): void
+    public function testExtractDateTimeWithInvalidDate(): void
     {
-        $element = XmlFixture::loadFirstElement(<<<'EOF'
-            <tracking-summary>
-                <pin-summary>
-                    <mailed-on-date>2026-02-30</mailed-on-date>
-                </pin-summary>
-            </tracking-summary>
-        EOF, 'pin-summary');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid date');
-        XmlResponse::extractDateTime(
-            $element,
-            'mailed-on-date',
-        );
+        XmlResponse::extractDateTime($this->element('2026-02-30'), 'test');
     }
 
-    public function testInvalidDateTime(): void
+    public function testExtractDateTimeWithInvalidDateTime(): void
     {
-        $element = XmlFixture::loadFirstElement(<<<'EOF'
-            <tracking-summary>
-                <pin-summary>
-                    <event-date-time>2026-02-01:999999</event-date-time>
-                </pin-summary>
-            </tracking-summary>
-        EOF, 'pin-summary');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid date');
-        XmlResponse::extractDateTime(
-            $element,
-            'event-date-time',
-            '!Y-m-d:His',
-        );
+        XmlResponse::extractDateTime($this->element('2026-02-01:999999'), 'test', '!Y-m-d:His');
+    }
+
+    public function testExtractDateTimeWithEmptyElement(): void
+    {
+        $datetime = XmlResponse::extractDateTime($this->element(''), 'test');
+
+        self::assertNull($datetime);
+    }
+
+    public function testExtractDateTimeWithMissingElement(): void
+    {
+        $datetime = XmlResponse::extractDateTime($this->element(), 'test');
+
+        self::assertNull($datetime);
     }
     // endregion
 
     // region Tests for ::extractIsoDateTime()
     #[DataProvider('getValidISODateTimes')]
-    public function testValidISODateTime(string $dateTime, \DateTimeImmutable $expectedDateTime): void
-    {
-        $element = XmlFixture::loadFirstElement(
-            "<test-wrapper><test>{$dateTime}</test></test-wrapper>",
-            'test-wrapper',
-        );
-        $result = XmlResponse::extractIsoDateTime($element, 'test');
+    public function testExtractIsoDateTimeWithValidISODateTime(
+        string $dateTime,
+        \DateTimeImmutable $expectedDateTime,
+    ): void {
+        $result = XmlResponse::extractIsoDateTime($this->element($dateTime), 'test');
 
         self::assertInstanceOf(\DateTimeImmutable::class, $result);
         self::assertSame(
@@ -293,39 +291,42 @@ final class XmlResponseTest extends TestCase
         ];
     }
 
-    public function testISODateTimeElementMissing(): void
+    public function testExtractIsoDateTimeWithEmptyElement(): void
     {
-        $element = XmlFixture::loadFirstElement("<test-wrapper></test-wrapper>", 'test-wrapper');
-        $result = XmlResponse::extractIsoDateTime($element, 'test');
+        $result = XmlResponse::extractIsoDateTime($this->element(''), 'test');
 
         self::assertNull($result);
     }
 
-    public function testISODateTimeElementEmpty(): void
+    public function testExtractIsoDateTimeWithMissingElement(): void
     {
-        $element = XmlFixture::loadFirstElement("<test-wrapper><test></test></test-wrapper>", 'test-wrapper');
-        $result = XmlResponse::extractIsoDateTime($element, 'test');
+        $result = XmlResponse::extractIsoDateTime($this->element(), 'test');
 
         self::assertNull($result);
     }
 
-    public function testMalformedISODateTime(): void
+    public function testExtractIsoDateTimeWithMalformedISODateTime(): void
     {
-        $element = XmlFixture::loadFirstElement("<test-wrapper><test>not a date</test></test-wrapper>", 'test-wrapper');
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('malformed date');
-        XmlResponse::extractIsoDateTime($element, 'test');
+        XmlResponse::extractIsoDateTime($this->element('not a date'), 'test');
     }
 
-    public function testInvalidISODateTime(): void
+    public function testExtractIsoDateTimeWithInvalidISODateTime(): void
     {
-        $element = XmlFixture::loadFirstElement(
-            "<test-wrapper><test>2026-02-30T20:00:00+05:00</test></test-wrapper>",
-            'test-wrapper',
-        );
         $this->expectException(CanadaPostException::class);
         $this->expectExceptionMessage('invalid date');
-        XmlResponse::extractIsoDateTime($element, 'test');
+        XmlResponse::extractIsoDateTime($this->element('2026-02-30T20:00:00+05:00'), 'test');
     }
     // endregion
+
+    /**
+     * Build DOMElement that wraps a single child (or none if value is null).
+     */
+    private function element(?string $value = null, string $name = 'test'): \DOMElement
+    {
+        $childElement = ($value === null) ? '' : "<$name>$value</$name>";
+
+        return XmlFixture::loadFirstElement("<test-wrapper>{$childElement}</test-wrapper>", 'test-wrapper');
+    }
 }

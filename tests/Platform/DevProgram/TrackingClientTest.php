@@ -24,6 +24,7 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
 #[CoversClass(TrackingClient::class)]
+#[CoversClass(PinSummary::class)]
 #[Group('DevProgram')]
 #[Group('Tracking')]
 final class TrackingClientTest extends TestCase

@@ -77,14 +77,15 @@ final class DevPortalTest extends TestCase
     // endregion
 
     // region Tests for ::__construct() via ::serviceInfo()
-    public function testRequestUsesAccessToken(): void
+    #[DataProvider('getValidAccessTokens')]
+    public function testValidAccessTokens(string $accessToken): void
     {
         $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
         $historyContainer = [];
         $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
 
         (new DevPortal(
-            TestValues::ACCESS_TOKEN,
+            $accessToken,
             TestValues::CUSTOMER_NUMBER,
             null,
             handler: $handlerStack,
@@ -92,7 +93,49 @@ final class DevPortalTest extends TestCase
 
         $request = $historyContainer[0]['request'];
 
-        self::assertSame('Bearer ' . TestValues::ACCESS_TOKEN, $request->getHeaderLine('Authorization'));
+        self::assertSame('Bearer ' . $accessToken, $request->getHeaderLine('Authorization'));
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function getValidAccessTokens(): iterable
+    {
+        yield 'Base64' => ['dGVzdC10b2tlbg'];
+        yield 'Base64 with padding' => ['dGVzdC10b2tlbg=='];
+        yield 'Hex' => ['0123456789abcdef'];
+        yield 'JWT' => ['eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.c2lnbmF0dXJl'];
+        yield 'RFC 6750 example' => ['mF_9.B5f-4.1JqM'];
+    }
+
+    #[DataProvider('getInvalidAccessTokens')]
+    public function testInvalidAccessTokens(string $accessToken): void
+    {
+        $json = FixtureFile::load('DevPortal/serviceinfo-v1-shipments-service.json');
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [new Response(body: $json)]);
+
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('Access token contains invalid characters');
+        (new DevPortal(
+            $accessToken,
+            TestValues::CUSTOMER_NUMBER,
+            null,
+            handler: $handlerStack,
+        ))->serviceInfo()->getServiceInfo();
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function getInvalidAccessTokens(): iterable
+    {
+        yield 'Control character' => ["abc\x01def"];
+        yield 'Double quote' => ['abc"def'];
+        yield 'Equals in middle' => ['abc=def'];
+        yield 'Newline' => ["abc\ndef"];
+        yield 'Non-ASCII' => ['abcédef'];
+        yield 'Space' => ['abc def'];
     }
 
     public function testAccessTokenIsNotLogged(): void

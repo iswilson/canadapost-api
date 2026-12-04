@@ -235,6 +235,28 @@ final class JsonResponseTest extends TestCase
         }
     }
 
+    #[DataProvider('getMalformedErrorMessages')]
+    public function testMalformedErrorMessages(string $json): void
+    {
+        try {
+            JsonResponse::toItem(new Response(400, body: $json), 'test');
+            self::fail('Expected CanadaPostException exception to be thrown.');
+        } catch (CanadaPostException $e) {
+            self::assertCount(0, $e->errors);
+            self::assertStringContainsString('no error code', $e->getMessage());
+            self::assertStringContainsString('request failed', $e->getMessage());
+        }
+    }
+
+    /**
+     * @return iterable<string, array{string}>
+     */
+    public static function getMalformedErrorMessages(): iterable
+    {
+        yield 'Flat' => ['{"errors":"test"}'];
+        yield 'Array' => ['{"errors":["test"]}'];
+    }
+
     public function testNoErrorsFoundInValidItemsResponse(): void
     {
         $json = FixtureFile::load('DevPortal/rating-v1-prices.json');

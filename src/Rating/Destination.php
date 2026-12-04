@@ -110,8 +110,8 @@ final readonly class Destination
         // Remove leading/trailing whitespace.
         $code = trim($postalCode);
 
-        // Should be between 1 and 10 characters.
-        if (preg_match('/^.{1,10}$/', $code) === 1) {
+        // Must be 1 to 10 letters, digits, spaces or hyphens.
+        if (preg_match('/^[A-Z0-9 -]{1,10}$/i', $code) === 1) {
             return $code;
         }
 

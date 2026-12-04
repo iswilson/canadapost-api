@@ -20,6 +20,7 @@ use Psr\Http\Message\RequestInterface;
 use Psr\Http\Message\ResponseInterface;
 
 #[CoversClass(ServiceInfoClient::class)]
+#[CoversClass(InfoMessage::class)]
 #[Group('DevPortal')]
 #[Group('ServiceInfo')]
 final class ServiceInfoClientTest extends TestCase
