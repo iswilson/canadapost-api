@@ -28,7 +28,6 @@ final readonly class ServiceInfoClient implements ServiceInfoClientInterface
             'serviceinfo/v1/shipments-service?message-type=SO',
             [
                 'Accept' => 'application/json',
-                'Accept-Language' => 'en-CA',
             ],
         );
 

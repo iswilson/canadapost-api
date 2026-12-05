@@ -40,7 +40,7 @@ final class RatingClientTest extends TestCase
         self::assertSame('/rs/ship/price', $request->getUri()->getPath());
         self::assertSame('application/vnd.cpc.ship.rate-v4+xml', $request->getHeaderLine('Content-Type'));
         self::assertSame('application/vnd.cpc.ship.rate-v4+xml', $request->getHeaderLine('Accept'));
-        self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
+        self::assertFalse($request->hasHeader('Accept-Language'));
 
         self::assertStringContainsString(
             '<contract-id>' . TestValues::CONTRACT_ID . '</contract-id>',

@@ -32,7 +32,6 @@ final readonly class TrackingClient implements TrackingClientInterface
             sprintf('tracking/v1/pins/%s/summaries', rawurlencode($pin)),
             [
                 'Accept' => 'application/json',
-                'Accept-Language' => 'en-CA',
             ],
         );
 

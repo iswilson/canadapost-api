@@ -38,7 +38,7 @@ final class RatingClientTest extends TestCase
 
         self::assertSame('POST', $request->getMethod());
         self::assertStringEndsWith('/rating/v1/prices', $request->getUri()->getPath());
-        self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
+        self::assertFalse($request->hasHeader('Accept-Language'));
         self::assertSame('application/json', $request->getHeaderLine('Content-Type'));
         self::assertSame('application/json', $request->getHeaderLine('Accept'));
 

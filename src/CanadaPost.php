@@ -9,6 +9,7 @@ use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Platform\DevPortal\AccessToken;
 use iswilson\CanadaPost\Platform\DevPortal\DevPortal;
 use iswilson\CanadaPost\Platform\DevProgram\DevProgram;
+use iswilson\CanadaPost\Platform\Language;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -29,7 +30,8 @@ final class CanadaPost
      * @param string $password
      *   Developer Program API password.
      * @param string $customerNumber
-     *   Customer number of the owner of the mail (mailed on behalf of customer).
+     *   Customer number of the owner of the mail (mailed on behalf of
+     *   customer).
      * @param string|null $contractId
      *   Optional contract ID for commercial customers.
      * @param bool $sandbox
@@ -38,6 +40,8 @@ final class CanadaPost
      *   Optional logging interface.
      * @param float|null $timeout
      *   Total timeout of the request in seconds (default 30).
+     * @param Language $language
+     *   Language preference (default English).
      * @param callable|null $handler
      *   Internal: Optional Guzzle handler for tests.
      *
@@ -52,6 +56,7 @@ final class CanadaPost
         string $customerNumber,
         ?string $contractId = null,
         bool $sandbox = true,
+        Language $language = Language::English,
         ?LoggerInterface $logger = null,
         ?float $timeout = null,
         ?callable $handler = null,
@@ -64,6 +69,7 @@ final class CanadaPost
             sandbox: $sandbox,
             logger: $logger,
             timeout: $timeout,
+            language: $language,
             handler: $handler,
         );
     }
@@ -74,13 +80,16 @@ final class CanadaPost
      * @param string $accessToken
      *   Developer Portal access token obtained via ::getDevPortalAccessToken().
      * @param string $customerNumber
-     *   Customer number of the owner of the mail (mailed on behalf of customer).
+     *   Customer number of the owner of the mail (mailed on behalf of
+     *   customer).
      * @param string|null $contractId
      *   Optional contract ID for commercial customers.
      * @param LoggerInterface|null $logger
      *   Optional logging interface.
      * @param float|null $timeout
      *   Total timeout of the request in seconds (default 30).
+     * @param Language $language
+     *   Language preference (default English).
      * @param callable|null $handler
      *   Internal: Optional Guzzle handler for tests.
      *
@@ -93,6 +102,7 @@ final class CanadaPost
         string $accessToken,
         string $customerNumber,
         ?string $contractId = null,
+        Language $language = Language::English,
         ?LoggerInterface $logger = null,
         ?float $timeout = null,
         ?callable $handler = null,
@@ -103,6 +113,7 @@ final class CanadaPost
             contractId: $contractId,
             logger: $logger,
             timeout: $timeout,
+            language: $language,
             handler: $handler,
         );
     }

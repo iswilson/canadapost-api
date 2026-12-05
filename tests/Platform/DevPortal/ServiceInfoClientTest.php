@@ -36,7 +36,7 @@ final class ServiceInfoClientTest extends TestCase
         self::assertStringEndsWith('/serviceinfo/v1/shipments-service', $request->getUri()->getPath());
         self::assertSame('message-type=SO', $request->getUri()->getQuery());
         self::assertSame('application/json', $request->getHeaderLine('Accept'));
-        self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
+        self::assertFalse($request->hasHeader('Accept-Language'));
     }
     // endregion
 

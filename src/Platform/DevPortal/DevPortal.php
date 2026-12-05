@@ -6,6 +6,7 @@ namespace iswilson\CanadaPost\Platform\DevPortal;
 
 use iswilson\CanadaPost\Exception\CanadaPostException;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
+use iswilson\CanadaPost\Platform\Language;
 use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\Rating\RatingClientInterface;
 use iswilson\CanadaPost\ServiceInfo\ServiceInfoClientInterface;
@@ -39,6 +40,7 @@ final readonly class DevPortal
         ?string $contractId,
         ?LoggerInterface $logger = null,
         ?float $timeout = null,
+        Language $language = Language::English,
         /** Internal: Optional Guzzle handler for tests. */
         ?callable $handler = null,
     ) {
@@ -71,7 +73,10 @@ final readonly class DevPortal
         $this->transport = new Transport(
             self::BASE_URL,
             guzzleOptions: [
-                'headers' => ['Authorization' => 'Bearer ' . $accessToken],
+                'headers' => [
+                    'Accept-Language' => $language->value,
+                    'Authorization' => 'Bearer ' . $accessToken,
+                ],
                 'handler' => $handler,
             ],
             timeout: $timeout,

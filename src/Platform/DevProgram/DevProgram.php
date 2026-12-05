@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace iswilson\CanadaPost\Platform\DevProgram;
 
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
+use iswilson\CanadaPost\Platform\Language;
 use iswilson\CanadaPost\Platform\Transport;
 use iswilson\CanadaPost\Rating\RatingClientInterface;
 use iswilson\CanadaPost\ServiceInfo\ServiceInfoClientInterface;
@@ -43,6 +44,7 @@ final readonly class DevProgram
         bool $sandbox,
         ?LoggerInterface $logger = null,
         ?float $timeout = null,
+        Language $language = Language::English,
         /** Internal: Optional Guzzle handler for tests. */
         ?callable $handler = null,
     ) {
@@ -79,6 +81,7 @@ final readonly class DevProgram
             guzzleOptions: [
                 'handler' => $handler,
                 'auth' => [$username, $password],
+                'headers' => ['Accept-Language' => $language->value],
             ],
             timeout: $timeout,
             logger: $logger,

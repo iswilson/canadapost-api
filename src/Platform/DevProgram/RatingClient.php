@@ -49,7 +49,6 @@ final readonly class RatingClient implements RatingClientInterface
             [
                 'Content-Type' => 'application/vnd.cpc.ship.rate-v4+xml',
                 'Accept' => 'application/vnd.cpc.ship.rate-v4+xml',
-                'Accept-Language' => 'en-CA',
             ],
             $payload,
         );
@@ -252,7 +251,8 @@ final readonly class RatingClient implements RatingClientInterface
                 $serviceCode,
                 $serviceName,
                 self::convertDollarsToCents(XmlResponse::extractText($node, 'due') ?? ''),
-                // Missing (not empty) tax elements should have a default of zero.
+                // Missing (not empty) tax elements should have a default of
+                // zero.
                 self::convertDollarsToCents(XmlResponse::extractTextOrEmpty($node, 'gst') ?? '0'),
                 self::convertDollarsToCents(XmlResponse::extractTextOrEmpty($node, 'pst') ?? '0'),
                 self::convertDollarsToCents(XmlResponse::extractTextOrEmpty($node, 'hst') ?? '0'),

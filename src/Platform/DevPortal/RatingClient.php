@@ -47,7 +47,6 @@ final readonly class RatingClient implements RatingClientInterface
             'POST',
             'rating/v1/prices',
             [
-                'Accept-Language' => 'en-CA',
                 'Accept' => 'application/json',
                 'Content-Type' => 'application/json',
             ],
@@ -186,7 +185,8 @@ final readonly class RatingClient implements RatingClientInterface
                     JsonResponse::extractNumber($item, 'priceDetails', 'due')
                         ?? throw new CanadaPostException('Canada Post API returned an empty total due amount.'),
                 ),
-                // Missing (not empty) tax elements should have a default of zero.
+                // Missing (not empty) tax elements should have a default of
+                // zero.
                 self::convertDollarsToCents(
                     JsonResponse::extractNumber($item, 'priceDetails', 'taxes', 'gst', 'amt') ?? 0,
                 ),

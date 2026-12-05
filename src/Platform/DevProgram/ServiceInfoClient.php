@@ -28,7 +28,6 @@ final readonly class ServiceInfoClient implements ServiceInfoClientInterface
             'rs/serviceinfo/shipment?messageType=SO',
             [
                 'Accept' => 'application/vnd.cpc.serviceinfo-v2+xml',
-                'Accept-Language' => 'en-CA',
             ],
         );
 

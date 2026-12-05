@@ -39,7 +39,7 @@ final class TrackingClientTest extends TestCase
         self::assertSame('/vis/track/pin/ABCDEF1234567890/summary', $request->getUri()->getPath());
         self::assertSame('GET', $request->getMethod());
         self::assertSame('application/vnd.cpc.track-v2+xml', $request->getHeaderLine('Accept'));
-        self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
+        self::assertFalse($request->hasHeader('Accept-Language'));
     }
 
     public function testEmptySummary(): void

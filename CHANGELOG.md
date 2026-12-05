@@ -11,6 +11,7 @@
 - HTTP request and response logs can be differentiated with new `LogType` enum, set in context under `LogType::CONTEXT_KEY`. HTTP request/response messages are split into sections by ERROR_SEPARATOR and BODY_SEPARATOR, with the body last.
 - `PriceQuote` includes `expectedTransitTimeDays` and `expectedDeliveryDate`.
 - Rating requests can include optional `expectedMailingDate` in `getRates()`.
+- Support both English and French. Pass `Language::English` (default) or `Language::French` through facade.
 
 ### Changed
 - **BREAKING:** Moved `Platform\DevProgram\Transport` to `Platform\Transport`.

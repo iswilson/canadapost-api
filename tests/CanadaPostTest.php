@@ -6,6 +6,7 @@ namespace iswilson\CanadaPost\Tests;
 
 use GuzzleHttp\Psr7\Response;
 use iswilson\CanadaPost\CanadaPost;
+use iswilson\CanadaPost\Platform\Language;
 use iswilson\CanadaPost\Rating\Destination;
 use iswilson\CanadaPost\Rating\Parcel;
 use iswilson\CanadaPost\Tests\Support\FixtureFile;
@@ -52,10 +53,12 @@ final class CanadaPostTest extends TestCase
             TestValues::PASSWORD,
             TestValues::CUSTOMER_NUMBER,
             TestValues::CONTRACT_ID,
+            language: Language::French,
             timeout: 5,
             handler: $handlerStack,
         )->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
 
+        self::assertSame('fr-CA', $historyContainer[0]['request']->getHeaderLine('Accept-Language'));
         self::assertSame(
             'Basic ' . base64_encode(TestValues::USERNAME . ':' . TestValues::PASSWORD),
             $historyContainer[0]['request']->getHeaderLine('Authorization'),
@@ -84,10 +87,12 @@ final class CanadaPostTest extends TestCase
             TestValues::ACCESS_TOKEN,
             TestValues::CUSTOMER_NUMBER,
             TestValues::CONTRACT_ID,
+            language: Language::French,
             timeout: 5,
             handler: $handlerStack,
         )->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
 
+        self::assertSame('fr-CA', $historyContainer[0]['request']->getHeaderLine('Accept-Language'));
         self::assertSame(
             'Bearer ' . TestValues::ACCESS_TOKEN,
             $historyContainer[0]['request']->getHeaderLine('Authorization'),

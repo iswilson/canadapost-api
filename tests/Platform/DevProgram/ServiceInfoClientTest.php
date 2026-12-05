@@ -37,7 +37,7 @@ final class ServiceInfoClientTest extends TestCase
         self::assertSame('/rs/serviceinfo/shipment', $request->getUri()->getPath());
         self::assertSame('messageType=SO', $request->getUri()->getQuery());
         self::assertSame('application/vnd.cpc.serviceinfo-v2+xml', $request->getHeaderLine('Accept'));
-        self::assertSame('en-CA', $request->getHeaderLine('Accept-Language'));
+        self::assertFalse($request->hasHeader('Accept-Language'));
     }
     // endregion
 

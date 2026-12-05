@@ -8,6 +8,7 @@ use GuzzleHttp\Psr7\Response;
 use iswilson\CanadaPost\Exception\InvalidArgumentException;
 use iswilson\CanadaPost\Logging\LogType;
 use iswilson\CanadaPost\Platform\DevProgram\DevProgram;
+use iswilson\CanadaPost\Platform\Language;
 use iswilson\CanadaPost\Rating\Destination;
 use iswilson\CanadaPost\Rating\Parcel;
 use iswilson\CanadaPost\Tests\Support\Doubles\SpyLogger;
@@ -83,7 +84,7 @@ final class DevProgramTest extends TestCase
     }
     // endregion
 
-    // region Tests for ::__construct() via ::rating(), ::tracking(), ::serviceInfo()
+    // region Tests for ::__construct() via client methods
     public function testSharedLogging(): void
     {
         $spyLogger = new SpyLogger();
@@ -111,6 +112,55 @@ final class DevProgramTest extends TestCase
         self::assertCount(6, $spyLogger->records());
         self::assertCount(3, $spyLogger->records(LogType::Request));
         self::assertCount(3, $spyLogger->records(LogType::Response));
+    }
+
+    #[DataProvider('getLanguages')]
+    public function testLanguageIsSentByAllServices(?Language $language, string $expected): void
+    {
+        $historyContainer = [];
+        $handlerStack = $this->handlerStack($historyContainer, [
+            new Response(body: FixtureFile::load('DevProgram/get-rates.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-tracking-summary.xml')),
+            new Response(body: FixtureFile::load('DevProgram/get-service-info.xml')),
+        ]);
+
+        $platform = ($language === null)
+            ? new DevProgram(
+                TestValues::USERNAME,
+                TestValues::PASSWORD,
+                TestValues::CUSTOMER_NUMBER,
+                null,
+                true,
+                handler: $handlerStack,
+            )
+            : new DevProgram(
+                TestValues::USERNAME,
+                TestValues::PASSWORD,
+                TestValues::CUSTOMER_NUMBER,
+                null,
+                true,
+                language: $language,
+                handler: $handlerStack,
+            );
+
+        $platform->rating()->getRates('H0H0H0', new Destination('AQ'), new Parcel(500));
+        $platform->tracking()->getSummary('ABCDEF1234567890');
+        $platform->serviceInfo()->getServiceInfo();
+
+        self::assertCount(3, $historyContainer);
+        foreach ($historyContainer as $transaction) {
+            self::assertSame($expected, $transaction['request']->getHeaderLine('Accept-Language'));
+        }
+    }
+
+    /**
+     * @return iterable<string, array{?Language, string}>
+     */
+    public static function getLanguages(): iterable
+    {
+        yield 'default' => [null, 'en-CA'];
+        yield 'English' => [Language::English, 'en-CA'];
+        yield 'French' => [Language::French, 'fr-CA'];
     }
     // endregion
 
