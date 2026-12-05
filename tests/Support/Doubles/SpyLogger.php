@@ -13,6 +13,11 @@ final class SpyLogger extends AbstractLogger
     /** @var list<LogRecord> */
     private array $records = [];
 
+    /**
+     * {@inheritdoc}
+     *
+     * @param array<mixed> $context
+     */
     public function log($level, string|\Stringable $message, array $context = []): void
     {
         $this->records[] = new LogRecord($level, (string) $message, $context);
