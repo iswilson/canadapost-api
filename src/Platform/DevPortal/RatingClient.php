@@ -22,16 +22,16 @@ final readonly class RatingClient implements RatingClientInterface
 {
     public function __construct(
         private Transport $transport,
-        private string    $customerNumber,
-        private ?string   $contractId = null,
+        private string $customerNumber,
+        private ?string $contractId = null,
     ) {}
 
     public function getRates(
-        string              $originPostalCode,
-        Destination         $destination,
-        Parcel              $parcel,
-        array               $shipmentOptions = [],
-        array               $serviceCodes = [],
+        string $originPostalCode,
+        Destination $destination,
+        Parcel $parcel,
+        array $shipmentOptions = [],
+        array $serviceCodes = [],
         ?\DateTimeImmutable $expectedMailingDate = null,
     ): array {
         $payload = $this->buildRequestJson(
@@ -66,11 +66,11 @@ final readonly class RatingClient implements RatingClientInterface
      * @return string
      */
     private function buildRequestJson(
-        string              $originPostalCode,
-        Destination         $destination,
-        Parcel              $parcel,
-        array               $shipmentOptions,
-        array               $serviceCodes,
+        string $originPostalCode,
+        Destination $destination,
+        Parcel $parcel,
+        array $shipmentOptions,
+        array $serviceCodes,
         ?\DateTimeImmutable $expectedMailingDate,
     ): string {
         $data = [];

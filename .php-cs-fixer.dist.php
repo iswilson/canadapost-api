@@ -32,5 +32,6 @@ return (new Config())
         'fully_qualified_strict_types' => [
             'import_symbols' => true,
         ],
+        'type_declaration_spaces' => true,
     ])
     ->setFinder(Finder::create()->in(__DIR__)->exclude('vendor'));
