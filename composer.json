@@ -2,20 +2,16 @@
     "name": "iswilson/canadapost-api",
     "type": "library",
     "description": "Unofficial PHP library for communicating with Canada Post APIs.",
-    "keywords": ["canadapost", "api", "wrapper", "tracking", "shipping", "rate", "rating"],
+    "keywords": ["canada post", "postes canada", "shipping rates", "tracking", "parcel"],
     "license": "MIT",
     "authors": [
         {
             "name": "Ian Wilson",
             "role": "Maintainer"
-        },
-        {
-            "name": "Jace Bennest",
-            "role": "Original author"
         }
     ],
     "require": {
-        "php": ">=8.3",
+        "php": "^8.3",
         "guzzlehttp/guzzle": "^7.0 || ^8.0",
         "psr/log": "^2.0 || ^3.0",
         "ext-dom": "*",
@@ -46,7 +42,8 @@
     },
     "scripts": {
         "phpstan": "phpstan analyse",
-        "cs": "php-cs-fixer check"
+        "cs": "php-cs-fixer check",
+        "test": "phpunit"
     },
     "extra": {
         "branch-alias": {

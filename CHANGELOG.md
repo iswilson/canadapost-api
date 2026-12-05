@@ -19,6 +19,7 @@
 - HTTP requests and responses are logged separately.
 - `LIBXML_NONET` flag is passed when parsing XML responses to disable network access.
 - Log middleware is now called `canadapost_api_log_request` and `canadapost_api_log_response` (was `canadapost_api_log`).
+- PHP constraint changed to `^8.3` (was `>=8.3`).
 
 ### Fixed
 - International postal codes are now limited to letters, digits, spaces and hyphens. Other values are dropped.

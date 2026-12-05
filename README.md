@@ -1,5 +1,11 @@
 # Canada Post API
 
+[![CI](https://img.shields.io/github/actions/workflow/status/iswilson/canadapost-api/code-quality.yml?branch=main&label=CI&logo=github)](https://github.com/iswilson/canadapost-api/actions/workflows/code-quality.yml)
+[![PHPStan level 10](https://img.shields.io/badge/PHPStan-level%2010-brightgreen)](phpstan.neon.dist)
+[![Latest version](https://img.shields.io/packagist/v/iswilson/canadapost-api)](https://packagist.org/packages/iswilson/canadapost-api)
+[![PHP version](https://img.shields.io/packagist/php-v/iswilson/canadapost-api)](https://packagist.org/packages/iswilson/canadapost-api)
+[![License](https://img.shields.io/packagist/l/iswilson/canadapost-api)](LICENSE)
+
 An unofficial PHP library for communicating with Canada Post Web Services.
 
 It currently supports rating, tracking summaries and service information (outage) messages for the following Canada Post platforms:
