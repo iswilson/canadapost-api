@@ -28,6 +28,19 @@ final readonly class ShipmentOption
         'COD',
     ];
 
+    /** Conflicts for each option code. */
+    public const array CONFLICTS = [
+        'SO' => ['LAD'],
+        'COV' => [],
+        'COD' => ['LAD'],
+        'PA18' => ['DNS', 'LAD', 'PA19', 'PA21'],
+        'PA19' => ['DNS', 'LAD', 'PA18', 'PA21'],
+        'PA21' => ['DNS', 'LAD', 'PA18', 'PA19'],
+        'HFP' => ['DNS', 'LAD'],
+        'DNS' => ['HFP', 'LAD', 'PA18', 'PA19', 'PA21'],
+        'LAD' => ['COD', 'DNS', 'HFP', 'PA18', 'PA19', 'PA21', 'SO'],
+    ];
+
     /** Canada Post option code. */
     public string $code;
 
@@ -99,5 +112,46 @@ final readonly class ShipmentOption
         }
 
         return array_values($uniqueOptions);
+    }
+
+    /**
+     * Check supplied list for option codes that can not be submitted together.
+     *
+     * @param list<ShipmentOption> $options
+     *
+     * @return list<ShipmentOption>
+     *
+     * @throws InvalidArgumentException
+     */
+    public static function checkConflicts(array $options): array
+    {
+        $messages = [];
+
+        $optionCodes = array_map(function (ShipmentOption $option): string {
+            return $option->code;
+        }, $options);
+
+        foreach ($optionCodes as $optionCode) {
+            $conflicts = array_diff(
+                // Conflicts for current option code vs all supplied codes.
+                array_intersect(self::CONFLICTS[$optionCode], $optionCodes),
+                // Already reported.
+                array_keys($messages),
+            );
+
+            if ($conflicts !== []) {
+                $messages[$optionCode] = sprintf(
+                    'The %s option conflicts with the %s option(s).',
+                    $optionCode,
+                    implode(', ', $conflicts),
+                );
+            }
+        }
+
+        if ($messages !== []) {
+            throw new InvalidArgumentException(implode(' ', $messages));
+        }
+
+        return $options;
     }
 }

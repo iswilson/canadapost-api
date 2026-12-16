@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- Conflicting option codes are listed in `ShipmentOption::CONFLICTS` and can be checked with `ShipmentOption::checkConflicts()` (throws `Exception\InvalidArgumentException`).
+- `getRates()` now checks for conflicts before sending the request (instead of failing with Canada Post error 7051).
+
 ## [0.7.0] - 2026-12-04
 
 ### Added

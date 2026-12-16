@@ -38,7 +38,7 @@ final readonly class RatingClient implements RatingClientInterface
             Destination::normalizeCanadianPostalCode($originPostalCode),
             $destination,
             $parcel,
-            ShipmentOption::unique($shipmentOptions),
+            ShipmentOption::checkConflicts(ShipmentOption::unique($shipmentOptions)),
             $this->parseServiceCodes($serviceCodes),
             $expectedMailingDate,
         );

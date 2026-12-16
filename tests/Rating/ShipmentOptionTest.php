@@ -137,4 +137,79 @@ final class ShipmentOptionTest extends TestCase
         ]);
     }
     // endregion
+
+    // region Tests for ::checkConflicts
+    /**
+     * @param list<ShipmentOption> $codes
+     */
+    #[DataProvider('getCompatibleCodes')]
+    public function testCompatibleCodes(array $codes): void
+    {
+        self::assertSame($codes, ShipmentOption::checkConflicts($codes));
+    }
+
+    /**
+     * @return iterable<string, array{list<ShipmentOption>}>
+     */
+    public static function getCompatibleCodes(): iterable
+    {
+        yield 'No options' => [[]];
+        yield 'Single option' => [[new ShipmentOption('LAD')]];
+        yield 'Proof of age with signature' => [[new ShipmentOption('PA18'), new ShipmentOption('SO')]];
+        yield 'Signature, coverage and do not safe drop' => [[
+            new ShipmentOption('SO'),
+            new ShipmentOption('COV', 1),
+            new ShipmentOption('DNS'),
+        ]];
+        yield 'Collect on delivery with card for pick-up' => [[
+            new ShipmentOption('COD', 1),
+            new ShipmentOption('HFP'),
+        ]];
+        yield 'Duplicate codes' => [[new ShipmentOption('SO'), new ShipmentOption('SO')]];
+    }
+
+    #[DataProvider('getConflictingOptionCombinations')]
+    public function testOptionCodeConflictsThrowAnException(ShipmentOption $code, ShipmentOption $conflict): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage(sprintf(
+            'The %s option conflicts with the %s option(s)',
+            $code->code,
+            $conflict->code,
+        ));
+        ShipmentOption::checkConflicts([$code, $conflict]);
+    }
+
+    /**
+     * @return iterable<string, array{ShipmentOption, ShipmentOption}>
+     */
+    public static function getConflictingOptionCombinations(): iterable
+    {
+        foreach (ShipmentOption::CONFLICTS as $code => $conflicts) {
+            foreach ($conflicts as $conflict) {
+                yield sprintf('%s with %s', $code, $conflict) => [
+                    new ShipmentOption(
+                        $code,
+                        in_array($code, ShipmentOption::AMOUNT_REQUIRED, true) ? 1 : null,
+                    ),
+                    new ShipmentOption(
+                        $conflict,
+                        in_array($conflict, ShipmentOption::AMOUNT_REQUIRED, true) ? 1 : null,
+                    ),
+                ];
+            }
+        }
+    }
+
+    public function testMultipleOptionCodeConflictsThrowAnException(): void
+    {
+        $this->expectException(InvalidArgumentException::class);
+        $this->expectExceptionMessage('The PA18 option conflicts with the PA19, PA21 option(s)');
+        ShipmentOption::checkConflicts([
+            new ShipmentOption('PA18'),
+            new ShipmentOption('PA19'),
+            new ShipmentOption('PA21'),
+        ]);
+    }
+    // endregion
 }
