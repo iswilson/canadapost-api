@@ -46,6 +46,17 @@ final readonly class AccessToken
         return new self($token, $expiresAt);
     }
 
+    /**
+     * Check if token is expired.
+     *
+     * @param \DateTimeImmutable|null $now
+     *   Time to compare against (default now).
+     * @param int $marginSeconds
+     *   Token is considered expired this many seconds early.
+     *
+     * @throws InvalidArgumentException
+     *   When margin is negative.
+     */
     public function isExpired(?\DateTimeImmutable $now = null, int $marginSeconds = 30): bool
     {
         $now = $now ?? new \DateTimeImmutable();

@@ -44,6 +44,9 @@ final readonly class ShipmentOption
     /** Canada Post option code. */
     public string $code;
 
+    /**
+     * @throws InvalidArgumentException
+     */
     public function __construct(
         string $code,
         /** COV/COD amount in cents (required for COV/COD). */
@@ -91,8 +94,10 @@ final readonly class ShipmentOption
      * @param list<ShipmentOption> $options
      *
      * @return list<ShipmentOption>
+     *   Supplied list minus duplicates.
      *
      * @throws InvalidArgumentException
+     *   When duplicate options have different amounts.
      */
     public static function unique(array $options): array
     {
@@ -120,8 +125,10 @@ final readonly class ShipmentOption
      * @param list<ShipmentOption> $options
      *
      * @return list<ShipmentOption>
+     *   Supplied list (unchanged).
      *
      * @throws InvalidArgumentException
+     *   When options conflict.
      */
     public static function checkConflicts(array $options): array
     {

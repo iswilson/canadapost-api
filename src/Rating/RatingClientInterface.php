@@ -56,7 +56,7 @@ interface RatingClientInterface
      * @param list<ShipmentOption> $shipmentOptions
      *   Shipment options.
      * @param list<string> $serviceCodes
-     *   Specific services to be rated.
+     *   Specific services to be rated (empty = all available).
      * @param \DateTimeImmutable|null $expectedMailingDate
      *   Expected mailing date for the parcel. Only the date is sent, which
      *   should be local to the origin postal code.
@@ -64,7 +64,9 @@ interface RatingClientInterface
      * @return list<PriceQuote>
      *
      * @throws CanadaPostException
+     *   When request fails or response can't be read.
      * @throws InvalidArgumentException
+     *   When input is invalid (e.g. conflicting shipment options).
      */
     public function getRates(
         string $originPostalCode,

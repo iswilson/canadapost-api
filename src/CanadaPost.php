@@ -36,12 +36,12 @@ final class CanadaPost
      *   Optional contract ID for commercial customers.
      * @param bool $sandbox
      *   Platform environment, default to sandbox/development.
+     * @param Language $language
+     *   Language preference (default English).
      * @param LoggerInterface|null $logger
      *   Optional logging interface.
      * @param float|null $timeout
      *   Total timeout of the request in seconds (default 30).
-     * @param Language $language
-     *   Language preference (default English).
      * @param callable|null $handler
      *   Internal: Optional Guzzle handler for tests.
      *
@@ -84,12 +84,12 @@ final class CanadaPost
      *   customer).
      * @param string|null $contractId
      *   Optional contract ID for commercial customers.
+     * @param Language $language
+     *   Language preference (default English).
      * @param LoggerInterface|null $logger
      *   Optional logging interface.
      * @param float|null $timeout
      *   Total timeout of the request in seconds (default 30).
-     * @param Language $language
-     *   Language preference (default English).
      * @param callable|null $handler
      *   Internal: Optional Guzzle handler for tests.
      *
