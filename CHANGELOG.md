@@ -1,9 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [0.8.0] - 2026-12-22
 
 ### Added
 - Conflicting option codes are listed in `ShipmentOption::CONFLICTS` and can be checked with `ShipmentOption::checkConflicts()` (throws `Exception\InvalidArgumentException`).
+
+### Changed
 - `getRates()` now checks for conflicts before sending the request (instead of failing with Canada Post error 7051).
 
 ## [0.7.0] - 2026-12-04
@@ -129,7 +131,7 @@
 - Forked package from thejacer87/canadapost-api to iswilson/canadapost-api.
 - Now requires PHP 8.3+ and Guzzle 7.
 
-[Unreleased]: https://github.com/iswilson/canadapost-api/compare/v0.7.0...HEAD
+[0.8.0]: https://github.com/iswilson/canadapost-api/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/iswilson/canadapost-api/compare/v0.6.1...v0.7.0
 [0.6.1]: https://github.com/iswilson/canadapost-api/compare/v0.6.0...v0.6.1
 [0.6.0]: https://github.com/iswilson/canadapost-api/compare/v0.5.0...v0.6.0
